@@ -26,6 +26,8 @@ type GitLabConnector struct {
 	ConnectorId pulumi.StringOutput `pulumi:"connectorId"`
 	// If true, request 'read_api' scope to fetch group memberships. Defaults to false.
 	GetGroupsPermission pulumi.BoolPtrOutput `pulumi:"getGroupsPermission"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayOutput `pulumi:"grantTypes"`
 	// List of GitLab group names. Only users in these groups will be allowed to authenticate.
 	Groups pulumi.StringArrayOutput `pulumi:"groups"`
 	// Human-readable name for the connector, displayed to users during login.
@@ -118,6 +120,8 @@ type gitLabConnectorArgs struct {
 	ConnectorId string `pulumi:"connectorId"`
 	// If true, request 'read_api' scope to fetch group memberships. Defaults to false.
 	GetGroupsPermission *bool `pulumi:"getGroupsPermission"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes []string `pulumi:"grantTypes"`
 	// List of GitLab group names. Only users in these groups will be allowed to authenticate.
 	Groups []string `pulumi:"groups"`
 	// Human-readable name for the connector, displayed to users during login.
@@ -140,6 +144,8 @@ type GitLabConnectorArgs struct {
 	ConnectorId pulumi.StringInput
 	// If true, request 'read_api' scope to fetch group memberships. Defaults to false.
 	GetGroupsPermission pulumi.BoolPtrInput
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayInput
 	// List of GitLab group names. Only users in these groups will be allowed to authenticate.
 	Groups pulumi.StringArrayInput
 	// Human-readable name for the connector, displayed to users during login.
@@ -260,6 +266,11 @@ func (o GitLabConnectorOutput) ConnectorId() pulumi.StringOutput {
 // If true, request 'read_api' scope to fetch group memberships. Defaults to false.
 func (o GitLabConnectorOutput) GetGroupsPermission() pulumi.BoolPtrOutput {
 	return o.ApplyT(func(v *GitLabConnector) pulumi.BoolPtrOutput { return v.GetGroupsPermission }).(pulumi.BoolPtrOutput)
+}
+
+// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+func (o GitLabConnectorOutput) GrantTypes() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *GitLabConnector) pulumi.StringArrayOutput { return v.GrantTypes }).(pulumi.StringArrayOutput)
 }
 
 // List of GitLab group names. Only users in these groups will be allowed to authenticate.

@@ -55,6 +55,10 @@ export class LocalConnector extends pulumi.CustomResource {
      */
     declare public readonly enabled: pulumi.Output<boolean | undefined>;
     /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    declare public readonly grantTypes: pulumi.Output<string[] | undefined>;
+    /**
      * Human-readable name for the connector, displayed to users during login.
      */
     declare public readonly name: pulumi.Output<string>;
@@ -78,10 +82,12 @@ export class LocalConnector extends pulumi.CustomResource {
             }
             resourceInputs["connectorId"] = args?.connectorId;
             resourceInputs["enabled"] = args?.enabled;
+            resourceInputs["grantTypes"] = args?.grantTypes;
             resourceInputs["name"] = args?.name;
         } else {
             resourceInputs["connectorId"] = undefined /*out*/;
             resourceInputs["enabled"] = undefined /*out*/;
+            resourceInputs["grantTypes"] = undefined /*out*/;
             resourceInputs["name"] = undefined /*out*/;
         }
         opts = pulumi.mergeOptions(utilities.resourceOptsDefaults(), opts);
@@ -105,6 +111,10 @@ export interface LocalConnectorArgs {
      * @deprecated enabled has no effect in Dex; remove the resource to turn password login off.
      */
     enabled?: pulumi.Input<boolean | undefined>;
+    /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    grantTypes?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**
      * Human-readable name for the connector, displayed to users during login.
      */

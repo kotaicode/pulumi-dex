@@ -38,6 +38,9 @@ var (
 	// ClientAllowedConnectors is a client's allowed_connectors, added in Dex
 	// v2.46.0. Dex v2.45 drops it, so the client would accept every connector.
 	ClientAllowedConnectors = Feature{Name: "Client.allowedConnectors", MinAPI: 4, MinServer: "v2.46"}
+	// ConnectorGrantTypes is a connector's grant_types, added in Dex v2.46.0.
+	// Dex v2.45 drops it, so the connector would serve every grant type.
+	ConnectorGrantTypes = Feature{Name: "grantTypes on connectors", MinAPI: 4, MinServer: "v2.46"}
 )
 
 // Supported Dex lines: v2.45 (API 3) and v2.46 (API 4).

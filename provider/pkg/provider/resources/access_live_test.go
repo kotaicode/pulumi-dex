@@ -307,3 +307,122 @@ func TestLive_ClientAllowedConnectors(t *testing.T) {
 		t.Errorf("Delete connector: %v", err)
 	}
 }
+
+func liveGetConnector(t *testing.T, s integration.Server, id string) property.Map {
+	t.Helper()
+	resp, err := s.Invoke(p.InvokeRequest{Token: "dex:resources:getConnector", Args: property.NewMap(map[string]property.Value{"id": str(id)})})
+	if err != nil || len(resp.Failures) > 0 {
+		t.Fatalf("getConnector: %v %v", err, resp.Failures)
+	}
+	return resp.Return
+}
+
+func TestLive_ConnectorGrantTypes(t *testing.T) {
+	s := liveProvider(t)
+	raw := rawDex(t)
+	urn := testURN(tokenLdapConnector)
+
+	if liveMinor(t) < 46 {
+		id := liveID("grant-ldap")
+		t.Cleanup(func() {
+			_, _ = raw.DeleteConnector(context.Background(), &api.DeleteConnectorReq{Id: id}) //nolint:errcheck // best-effort cleanup
+		})
+		program := ldapProgram(ldapLoginEnv{connectorID: id}, map[string]property.Value{
+			"host": str("ldap.example.com:636"), "grantTypes": strs("password"),
+		})
+		checked, err := s.Check(p.CheckRequest{Urn: urn, Inputs: property.NewMap(program)})
+		if err != nil || len(checked.Failures) > 0 {
+			t.Fatalf("Check: %v %v", err, checked.Failures)
+		}
+		for _, dryRun := range []bool{true, false} {
+			_, err := s.Create(p.CreateRequest{Urn: urn, Properties: checked.Inputs, DryRun: dryRun})
+			if err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
+				t.Errorf("create, dryRun=%v: err = %v, want the version refusal", dryRun, err)
+			}
+		}
+		if got := storedConnector(t, raw, id); got != nil {
+			t.Errorf("the refused create wrote %v", got)
+		}
+
+		// getConnector works on v2.45 and reports no restriction.
+		if _, err := raw.CreateConnector(t.Context(), &api.CreateConnectorReq{Connector: &api.Connector{
+			Id: id, Type: "ldap", Name: "Grant types", Config: []byte(`{"host":"ldap.example.com:636"}`),
+		}}); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := grantTypesOf(liveGetConnector(t, s, id)); len(got) != 0 {
+			t.Errorf("getConnector on v2.45: grantTypes = %v, want none", got)
+		}
+		return
+	}
+
+	env := ldapLoginEnvFrom(t)
+	clientID := liveID("grant-client")
+	if _, err := raw.CreateClient(t.Context(), &api.CreateClientReq{Client: &api.Client{
+		Id: clientID, Secret: ldapClientSecret, Name: "Grant types", RedirectUris: []string{"http://127.0.0.1/callback"},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = raw.DeleteClient(ctx, &api.DeleteClientReq{Id: clientID})              //nolint:errcheck // best-effort cleanup
+		_, _ = raw.DeleteConnector(ctx, &api.DeleteConnectorReq{Id: env.connectorID}) //nolint:errcheck // best-effort cleanup
+	})
+	conn := &ldapConnectorUnderTest{s: s}
+	apply := func(t *testing.T, grantTypes ...string) {
+		t.Helper()
+		conn.apply(t, ldapProgram(env, map[string]property.Value{
+			"host": str(env.tlsHost), "rootCaPem": str(env.ca), "bindDn": str(ldapBindDN), "bindPassword": str(ldapBindPassword),
+			"grantTypes": strs(grantTypes...),
+		}))
+		if got := storedConnector(t, raw, env.connectorID).GetGrantTypes(); strings.Join(got, ",") != strings.Join(grantTypes, ",") {
+			t.Fatalf("Dex stores grant types %v, want %v", got, grantTypes)
+		}
+	}
+	const unsupported = "Requested connector does not support this grant type"
+
+	t.Run("authorization_code only: password grant refused", func(t *testing.T) {
+		apply(t, "authorization_code")
+		tok := env.passwordGrant(t, clientID, "openid email")
+		if tok.status != http.StatusBadRequest || !strings.Contains(tok.Description, unsupported) {
+			t.Errorf("password grant: HTTP %d %s %q, want %q", tok.status, tok.Error, tok.Description, unsupported)
+		}
+	})
+
+	t.Run("password only: no refresh token", func(t *testing.T) {
+		apply(t, "password")
+		tok := env.passwordGrant(t, clientID, "openid email offline_access")
+		if tok.status != http.StatusOK || tok.IDToken == "" {
+			t.Fatalf("password grant: HTTP %d %s %q", tok.status, tok.Error, tok.Description)
+		}
+		if tok.RefreshToken != "" {
+			t.Error("Dex issued a refresh token although the connector does not allow refresh_token")
+		}
+	})
+
+	t.Run("password and refresh_token: refresh works", func(t *testing.T) {
+		apply(t, "password", "refresh_token")
+		tok := env.passwordGrant(t, clientID, "openid email offline_access")
+		if tok.status != http.StatusOK || tok.RefreshToken == "" {
+			t.Fatalf("password grant: HTTP %d %s %q, refresh token issued %v", tok.status, tok.Error, tok.Description, tok.RefreshToken != "")
+		}
+		if refreshed := env.refreshGrant(t, clientID, tok.RefreshToken); refreshed.status != http.StatusOK || refreshed.IDToken == "" {
+			t.Errorf("refresh: HTTP %d %s %q", refreshed.status, refreshed.Error, refreshed.Description)
+		}
+		if got, _ := grantTypesOf(liveGetConnector(t, s, env.connectorID)); strings.Join(got, ",") != "password,refresh_token" {
+			t.Errorf("getConnector: grantTypes = %v", got)
+		}
+	})
+
+	t.Run("empty list: everything allowed again", func(t *testing.T) {
+		apply(t)
+		tok := env.passwordGrant(t, clientID, "openid email offline_access")
+		if tok.status != http.StatusOK || tok.RefreshToken == "" {
+			t.Errorf("password grant: HTTP %d %s %q, refresh token issued %v", tok.status, tok.Error, tok.Description, tok.RefreshToken != "")
+		}
+	})
+
+	if err := s.Delete(p.DeleteRequest{ID: env.connectorID, Urn: urn, Properties: conn.state}); err != nil {
+		t.Errorf("Delete connector: %v", err)
+	}
+}

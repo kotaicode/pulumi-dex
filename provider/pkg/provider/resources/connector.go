@@ -18,6 +18,8 @@ type ConnectorArgs struct {
 	Name        string      `pulumi:"name"`
 	OIDCConfig  *OIDCConfig `pulumi:"oidcConfig,optional"`
 	RawConfig   *string     `pulumi:"rawConfig,optional" provider:"secret"`
+
+	ConnectorGrantTypes
 }
 
 // ConnectorState defines the outputs/state for a dex.Connector resource.
@@ -103,6 +105,7 @@ func (c *Connector) Check(ctx context.Context, req infer.CheckRequest) (infer.Ch
 	if err != nil {
 		return infer.CheckResponse[ConnectorArgs]{Failures: failures}, err
 	}
+	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 	failures = append(failures, checkConnectorInputMode(req.NewInputs)...)
 	if oidc := req.NewInputs.Get("oidcConfig"); oidc.IsMap() {
 		failures = append(failures, checkExtensionKeys(oidc.AsMap().Get("extra"), "oidcConfig.extra", genericOIDCTypedKeys)...)

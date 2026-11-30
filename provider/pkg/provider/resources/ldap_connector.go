@@ -68,6 +68,8 @@ type LdapConnectorArgs struct {
 	UsernamePrompt     *string          `pulumi:"usernamePrompt,optional"`
 	UserSearch         LdapUserSearch   `pulumi:"userSearch"`
 	GroupSearch        *LdapGroupSearch `pulumi:"groupSearch,optional"`
+
+	ConnectorGrantTypes
 }
 
 // LdapConnectorState defines outputs for LdapConnector.
@@ -162,6 +164,7 @@ func (c *LdapConnector) Check(ctx context.Context, req infer.CheckRequest) (infe
 	if err != nil {
 		return infer.CheckResponse[LdapConnectorArgs]{Failures: failures}, err
 	}
+	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 	failures = append(failures, checkLdapInputs(req.NewInputs)...)
 	return infer.CheckResponse[LdapConnectorArgs]{Inputs: args, Failures: failures}, nil
 }

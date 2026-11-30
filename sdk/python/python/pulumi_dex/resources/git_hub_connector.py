@@ -26,6 +26,7 @@ class GitHubConnectorArgs:
                  connector_id: pulumi.Input[_builtins.str],
                  name: pulumi.Input[_builtins.str],
                  redirect_uri: pulumi.Input[_builtins.str],
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  host_name: pulumi.Input[Optional[_builtins.str]] = None,
                  load_all_groups: pulumi.Input[Optional[_builtins.bool]] = None,
                  orgs: pulumi.Input[Optional[Sequence[pulumi.Input['GitHubOrgArgs']]]] = None,
@@ -41,6 +42,7 @@ class GitHubConnectorArgs:
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the GitHub connector.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in GitHub OAuth app. Must match Dex's callback URL.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[_builtins.str] host_name: GitHub Enterprise hostname (e.g., 'github.example.com'). Leave empty for github.com.
         :param pulumi.Input[_builtins.bool] load_all_groups: If true, load all groups (teams) the user is a member of. Defaults to false.
         :param pulumi.Input[Sequence[pulumi.Input['GitHubOrgArgs']]] orgs: List of GitHub organizations with optional team restrictions. Only users in these orgs/teams will be allowed to authenticate.
@@ -54,6 +56,8 @@ class GitHubConnectorArgs:
         pulumi.set(__self__, "connector_id", connector_id)
         pulumi.set(__self__, "name", name)
         pulumi.set(__self__, "redirect_uri", redirect_uri)
+        if grant_types is not None:
+            pulumi.set(__self__, "grant_types", grant_types)
         if host_name is not None:
             pulumi.set(__self__, "host_name", host_name)
         if load_all_groups is not None:
@@ -128,6 +132,18 @@ class GitHubConnectorArgs:
     @redirect_uri.setter
     def redirect_uri(self, value: pulumi.Input[_builtins.str]):
         pulumi.set(self, "redirect_uri", value)
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
+
+    @grant_types.setter
+    def grant_types(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "grant_types", value)
 
     @_builtins.property
     @pulumi.getter(name="hostName")
@@ -223,6 +239,7 @@ class GitHubConnector(pulumi.CustomResource):
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  host_name: pulumi.Input[Optional[_builtins.str]] = None,
                  load_all_groups: pulumi.Input[Optional[_builtins.bool]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
@@ -241,6 +258,7 @@ class GitHubConnector(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] client_id: GitHub OAuth app client ID.
         :param pulumi.Input[_builtins.str] client_secret: GitHub OAuth app client secret.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the GitHub connector.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[_builtins.str] host_name: GitHub Enterprise hostname (e.g., 'github.example.com'). Leave empty for github.com.
         :param pulumi.Input[_builtins.bool] load_all_groups: If true, load all groups (teams) the user is a member of. Defaults to false.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
@@ -278,6 +296,7 @@ class GitHubConnector(pulumi.CustomResource):
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  host_name: pulumi.Input[Optional[_builtins.str]] = None,
                  load_all_groups: pulumi.Input[Optional[_builtins.bool]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
@@ -305,6 +324,7 @@ class GitHubConnector(pulumi.CustomResource):
             if connector_id is None and not opts.urn:
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
+            __props__.__dict__["grant_types"] = grant_types
             __props__.__dict__["host_name"] = host_name
             __props__.__dict__["load_all_groups"] = load_all_groups
             if name is None and not opts.urn:
@@ -347,6 +367,7 @@ class GitHubConnector(pulumi.CustomResource):
         __props__.__dict__["client_id"] = None
         __props__.__dict__["client_secret"] = None
         __props__.__dict__["connector_id"] = None
+        __props__.__dict__["grant_types"] = None
         __props__.__dict__["host_name"] = None
         __props__.__dict__["load_all_groups"] = None
         __props__.__dict__["name"] = None
@@ -387,6 +408,14 @@ class GitHubConnector(pulumi.CustomResource):
         Unique identifier for the GitHub connector.
         """
         return pulumi.get(self, "connector_id")
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
 
     @_builtins.property
     @pulumi.getter(name="hostName")

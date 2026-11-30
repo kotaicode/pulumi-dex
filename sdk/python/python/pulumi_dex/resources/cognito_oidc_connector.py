@@ -27,6 +27,7 @@ class CognitoOidcConnectorArgs:
                  region: pulumi.Input[_builtins.str],
                  user_pool_id: pulumi.Input[_builtins.str],
                  extra_oidc: pulumi.Input[Optional[Mapping[str, Any]]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  scopes: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  user_name_source: pulumi.Input[Optional[_builtins.str]] = None):
         """
@@ -40,6 +41,7 @@ class CognitoOidcConnectorArgs:
         :param pulumi.Input[_builtins.str] region: AWS region where the Cognito user pool is located (e.g., 'us-east-1', 'eu-west-1').
         :param pulumi.Input[_builtins.str] user_pool_id: AWS Cognito user pool ID.
         :param pulumi.Input[Mapping[str, Any]] extra_oidc: Additional OIDC configuration fields as key-value pairs for advanced scenarios.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] scopes: OIDC scopes to request from Cognito. Defaults to ['openid', 'email', 'profile'] if not specified.
         :param pulumi.Input[_builtins.str] user_name_source: Source for the username claim. Valid values: 'email' or 'sub' (subject).
         """
@@ -52,6 +54,8 @@ class CognitoOidcConnectorArgs:
         pulumi.set(__self__, "user_pool_id", user_pool_id)
         if extra_oidc is not None:
             pulumi.set(__self__, "extra_oidc", extra_oidc)
+        if grant_types is not None:
+            pulumi.set(__self__, "grant_types", grant_types)
         if scopes is not None:
             pulumi.set(__self__, "scopes", scopes)
         if user_name_source is not None:
@@ -154,6 +158,18 @@ class CognitoOidcConnectorArgs:
         pulumi.set(self, "extra_oidc", value)
 
     @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
+
+    @grant_types.setter
+    def grant_types(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "grant_types", value)
+
+    @_builtins.property
     @pulumi.getter
     def scopes(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
         """
@@ -188,6 +204,7 @@ class CognitoOidcConnector(pulumi.CustomResource):
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  extra_oidc: pulumi.Input[Optional[Mapping[str, Any]]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
                  region: pulumi.Input[Optional[_builtins.str]] = None,
@@ -204,6 +221,7 @@ class CognitoOidcConnector(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] client_secret: Cognito app client secret.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the Cognito connector.
         :param pulumi.Input[Mapping[str, Any]] extra_oidc: Additional OIDC configuration fields as key-value pairs for advanced scenarios.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in Cognito. Must match Dex's callback URL.
         :param pulumi.Input[_builtins.str] region: AWS region where the Cognito user pool is located (e.g., 'us-east-1', 'eu-west-1').
@@ -239,6 +257,7 @@ class CognitoOidcConnector(pulumi.CustomResource):
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  extra_oidc: pulumi.Input[Optional[Mapping[str, Any]]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
                  region: pulumi.Input[Optional[_builtins.str]] = None,
@@ -264,6 +283,7 @@ class CognitoOidcConnector(pulumi.CustomResource):
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
             __props__.__dict__["extra_oidc"] = None if extra_oidc is None else pulumi.Output.secret(extra_oidc)
+            __props__.__dict__["grant_types"] = grant_types
             if name is None and not opts.urn:
                 raise TypeError("Missing required property 'name'")
             __props__.__dict__["name"] = name
@@ -308,6 +328,7 @@ class CognitoOidcConnector(pulumi.CustomResource):
         __props__.__dict__["client_secret"] = None
         __props__.__dict__["connector_id"] = None
         __props__.__dict__["extra_oidc"] = None
+        __props__.__dict__["grant_types"] = None
         __props__.__dict__["name"] = None
         __props__.__dict__["redirect_uri"] = None
         __props__.__dict__["region"] = None
@@ -353,6 +374,14 @@ class CognitoOidcConnector(pulumi.CustomResource):
         Additional OIDC configuration fields as key-value pairs for advanced scenarios.
         """
         return pulumi.get(self, "extra_oidc")
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
 
     @_builtins.property
     @pulumi.getter

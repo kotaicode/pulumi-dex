@@ -24,6 +24,8 @@ type GoogleConnector struct {
 	ConnectorId pulumi.StringOutput `pulumi:"connectorId"`
 	// Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
 	DomainToAdminEmail pulumi.StringMapOutput `pulumi:"domainToAdminEmail"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayOutput `pulumi:"grantTypes"`
 	// List of Google Groups. Only users in these groups will be allowed to authenticate.
 	Groups pulumi.StringArrayOutput `pulumi:"groups"`
 	// List of Google Workspace domains. Only users with email addresses in these domains will be allowed to authenticate.
@@ -118,6 +120,8 @@ type googleConnectorArgs struct {
 	ConnectorId string `pulumi:"connectorId"`
 	// Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
 	DomainToAdminEmail map[string]string `pulumi:"domainToAdminEmail"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes []string `pulumi:"grantTypes"`
 	// List of Google Groups. Only users in these groups will be allowed to authenticate.
 	Groups []string `pulumi:"groups"`
 	// List of Google Workspace domains. Only users with email addresses in these domains will be allowed to authenticate.
@@ -142,6 +146,8 @@ type GoogleConnectorArgs struct {
 	ConnectorId pulumi.StringInput
 	// Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
 	DomainToAdminEmail pulumi.StringMapInput
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayInput
 	// List of Google Groups. Only users in these groups will be allowed to authenticate.
 	Groups pulumi.StringArrayInput
 	// List of Google Workspace domains. Only users with email addresses in these domains will be allowed to authenticate.
@@ -261,6 +267,11 @@ func (o GoogleConnectorOutput) ConnectorId() pulumi.StringOutput {
 // Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
 func (o GoogleConnectorOutput) DomainToAdminEmail() pulumi.StringMapOutput {
 	return o.ApplyT(func(v *GoogleConnector) pulumi.StringMapOutput { return v.DomainToAdminEmail }).(pulumi.StringMapOutput)
+}
+
+// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+func (o GoogleConnectorOutput) GrantTypes() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *GoogleConnector) pulumi.StringArrayOutput { return v.GrantTypes }).(pulumi.StringArrayOutput)
 }
 
 // List of Google Groups. Only users in these groups will be allowed to authenticate.

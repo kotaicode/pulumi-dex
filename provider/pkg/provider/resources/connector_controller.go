@@ -7,6 +7,7 @@ import (
 	"time"
 
 	api "github.com/dexidp/dex/api/v2"
+	p "github.com/pulumi/pulumi-go-provider"
 	"github.com/pulumi/pulumi-go-provider/infer"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -20,9 +21,10 @@ import (
 // Every connector resource stores one Dex connector. connectorController does
 // the work they share: the Dex calls with the provider's timeout, response
 // flags, telling a failed call from an absent connector, the type check, the
-// conflict on a taken ID and the idempotent delete. Each resource supplies an
-// adapter: its Dex type and how its inputs map to the connector's config and
-// back. Input checks stay in each resource's Check.
+// conflict on a taken ID, the idempotent delete and the grantTypes input that
+// every connector embeds. Each resource supplies an adapter: its Dex type and
+// how its inputs map to the connector's config and back. Input checks stay in
+// each resource's Check.
 // ============================================================================
 
 // dexConnectors calls Dex's connector API through the client and timeout of
@@ -57,13 +59,13 @@ func (d dexConnectors) create(ctx context.Context, conn *api.Connector) (*api.Cr
 	return d.client.CreateConnector(ctx, &api.CreateConnectorReq{Connector: conn})
 }
 
-// update replaces type, name and config. It never sends new_grant_types, so
-// grant types set in Dex stay as they are.
-func (d dexConnectors) update(ctx context.Context, conn *api.Connector) (*api.UpdateConnectorResp, error) {
+// update replaces type, name and config, and the grant types when grantTypes
+// is not nil; otherwise grant types set in Dex stay as they are.
+func (d dexConnectors) update(ctx context.Context, conn *api.Connector, grantTypes *api.GrantTypes) (*api.UpdateConnectorResp, error) {
 	ctx, cancel := context.WithTimeout(ctx, d.timeout)
 	defer cancel()
 	return d.client.UpdateConnector(ctx, &api.UpdateConnectorReq{
-		Id: conn.Id, NewType: conn.Type, NewName: conn.Name, NewConfig: conn.Config,
+		Id: conn.Id, NewType: conn.Type, NewName: conn.Name, NewConfig: conn.Config, NewGrantTypes: grantTypes,
 	})
 }
 
@@ -75,7 +77,8 @@ func (d dexConnectors) delete(ctx context.Context, id string) error {
 }
 
 // connectorController implements Create, Read, Update and Delete of a connector
-// resource with inputs A and state S, which embeds A.
+// resource with inputs A and state S, which embeds A. A embeds
+// ConnectorGrantTypes.
 type connectorController[A, S any] struct {
 	kind    string // label in provider errors, e.g. "github-connector"
 	token   string // schema token, for the import commands that errors recommend
@@ -126,15 +129,23 @@ func (c connectorController[A, S]) connector(args A) (*api.Connector, error) {
 	return &api.Connector{Id: c.id(args), Type: c.connectorType(args), Name: c.name(args), Config: config}, nil
 }
 
-// require runs the requires check. A preview runs it as soon as the server
-// version is known; while the provider configuration is unknown, the update
-// itself runs it.
-func (c connectorController[A, S]) require(ctx context.Context, dryRun bool, op string, args A) error {
-	if c.requires == nil {
+// require runs the requires check, and refuses grantTypes on a Dex that would
+// drop them. A preview runs it as soon as the server version is known; while
+// the provider configuration is unknown, the update itself runs it.
+func (c connectorController[A, S]) require(ctx context.Context, dryRun bool, op string, args A, manageGrantTypes bool) error {
+	if c.requires == nil && !manageGrantTypes {
 		return nil
 	}
 	cfg := infer.GetConfig[provider.DexConfig](ctx)
 	if dryRun && cfg.Server == nil {
+		return nil
+	}
+	if manageGrantTypes {
+		if err := cfg.Require(provider.ConnectorGrantTypes); err != nil {
+			return provider.WrapError(op, c.kind, c.id(args), err)
+		}
+	}
+	if c.requires == nil {
 		return nil
 	}
 	if err := c.requires(cfg, args); err != nil {
@@ -143,9 +154,20 @@ func (c connectorController[A, S]) require(ctx context.Context, dryRun bool, op 
 	return nil
 }
 
+// withGrantTypes returns the state for args with the grant types Dex has
+// after a write: the input when managed, else the ones Dex kept.
+func (c connectorController[A, S]) withGrantTypes(args A, managed bool, kept []string) S {
+	state := c.state(args)
+	if !managed {
+		grantTypesField(&state).GrantTypes = kept
+	}
+	return state
+}
+
 func (c connectorController[A, S]) create(ctx context.Context, req infer.CreateRequest[A]) (infer.CreateResponse[S], error) {
 	args := req.Inputs
-	if err := c.require(ctx, req.DryRun, "create", args); err != nil {
+	raw, _ := infer.GetRawRequest[p.CreateRequest](ctx)
+	if err := c.require(ctx, req.DryRun, "create", args, managesGrantTypes(raw.Properties, &args)); err != nil {
 		return infer.CreateResponse[S]{}, err
 	}
 	// A preview must not need a configured provider.
@@ -160,6 +182,7 @@ func (c connectorController[A, S]) create(ctx context.Context, req infer.CreateR
 	if err != nil {
 		return infer.CreateResponse[S]{}, err
 	}
+	conn.GrantTypes = grantTypesField(&args).GrantTypes
 	target := createTarget{kind: c.kind, token: c.token, name: req.Name, id: conn.Id}
 	resp, err := dex.create(ctx, conn)
 	if err != nil {
@@ -204,16 +227,26 @@ func (c connectorController[A, S]) read(ctx context.Context, req infer.ReadReque
 	if err != nil {
 		return infer.ReadResponse[A, S]{}, unreadableConfigError(c.kind, found.Id, err)
 	}
-	return infer.ReadResponse[A, S]{ID: found.Id, Inputs: args, State: c.state(args)}, nil
+	raw, _ := infer.GetRawRequest[p.ReadRequest](ctx)
+	prior := req.Inputs
+	stateGrants, inputGrants := readListInput(found.GrantTypes, grantTypesField(&prior).GrantTypes,
+		managesGrantTypes(raw.Inputs, &prior), c.id(req.Inputs) != "")
+	grantTypesField(&args).GrantTypes = stateGrants
+	state := c.state(args)
+	grantTypesField(&args).GrantTypes = inputGrants
+	return infer.ReadResponse[A, S]{ID: found.Id, Inputs: args, State: state}, nil
 }
 
 func (c connectorController[A, S]) update(ctx context.Context, req infer.UpdateRequest[A, S]) (infer.UpdateResponse[S], error) {
 	args := req.Inputs
-	if err := c.require(ctx, req.DryRun, "update", args); err != nil {
+	raw, _ := infer.GetRawRequest[p.UpdateRequest](ctx)
+	manageGrantTypes := managesGrantTypes(raw.Inputs, &args)
+	if err := c.require(ctx, req.DryRun, "update", args, manageGrantTypes); err != nil {
 		return infer.UpdateResponse[S]{}, err
 	}
+	kept := grantTypesField(&req.State).GrantTypes
 	if req.DryRun {
-		return infer.UpdateResponse[S]{Output: c.state(args)}, nil
+		return infer.UpdateResponse[S]{Output: c.withGrantTypes(args, manageGrantTypes, kept)}, nil
 	}
 	dex, err := connectorsOf(infer.GetConfig[provider.DexConfig](ctx))
 	if err != nil {
@@ -230,14 +263,14 @@ func (c connectorController[A, S]) update(ctx context.Context, req infer.UpdateR
 	if err != nil {
 		return infer.UpdateResponse[S]{}, err
 	}
-	resp, err := dex.update(ctx, conn)
+	resp, err := dex.update(ctx, conn, newGrantTypes(manageGrantTypes, grantTypesField(&args).GrantTypes))
 	if err != nil {
 		return infer.UpdateResponse[S]{}, provider.WrapError("update", c.kind, conn.Id, err)
 	}
 	if resp.GetNotFound() {
 		return infer.UpdateResponse[S]{}, provider.NotFoundError("update", c.kind, conn.Id)
 	}
-	return infer.UpdateResponse[S]{Output: c.state(args)}, nil
+	return infer.UpdateResponse[S]{Output: c.withGrantTypes(args, manageGrantTypes, kept)}, nil
 }
 
 // delete succeeds when the connector is already gone, so a repeated delete

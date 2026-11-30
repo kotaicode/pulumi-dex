@@ -29,6 +29,7 @@ class LdapConnectorArgs:
                  bind_password: pulumi.Input[Optional[_builtins.str]] = None,
                  client_cert: pulumi.Input[Optional[_builtins.str]] = None,
                  client_key: pulumi.Input[Optional[_builtins.str]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  group_search: pulumi.Input[Optional['LdapGroupSearchArgs']] = None,
                  insecure_no_ssl: pulumi.Input[Optional[_builtins.bool]] = None,
                  insecure_skip_verify: pulumi.Input[Optional[_builtins.bool]] = None,
@@ -47,6 +48,7 @@ class LdapConnectorArgs:
         :param pulumi.Input[_builtins.str] bind_password: Password of bindDn (Dex's bindPW). Dex uses it as written.
         :param pulumi.Input[_builtins.str] client_cert: Path, on the Dex host, of a client certificate for the LDAP server. Requires clientKey.
         :param pulumi.Input[_builtins.str] client_key: Path, on the Dex host, of the private key for clientCert. Requires clientCert.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input['LdapGroupSearchArgs'] group_search: How Dex finds the user's groups. Without it, tokens carry no groups.
         :param pulumi.Input[_builtins.bool] insecure_no_ssl: If true, connects without TLS. Passwords then cross the network in plain text; only for an LDAP server on a trusted network.
         :param pulumi.Input[_builtins.bool] insecure_skip_verify: If true, does not verify the LDAP server's certificate. Not recommended for production.
@@ -67,6 +69,8 @@ class LdapConnectorArgs:
             pulumi.set(__self__, "client_cert", client_cert)
         if client_key is not None:
             pulumi.set(__self__, "client_key", client_key)
+        if grant_types is not None:
+            pulumi.set(__self__, "grant_types", grant_types)
         if group_search is not None:
             pulumi.set(__self__, "group_search", group_search)
         if insecure_no_ssl is not None:
@@ -179,6 +183,18 @@ class LdapConnectorArgs:
         pulumi.set(self, "client_key", value)
 
     @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
+
+    @grant_types.setter
+    def grant_types(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "grant_types", value)
+
+    @_builtins.property
     @pulumi.getter(name="groupSearch")
     def group_search(self) -> pulumi.Input[Optional['LdapGroupSearchArgs']]:
         """
@@ -274,6 +290,7 @@ class LdapConnector(pulumi.CustomResource):
                  client_cert: pulumi.Input[Optional[_builtins.str]] = None,
                  client_key: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  group_search: pulumi.Input[Optional[Union['LdapGroupSearchArgs', 'LdapGroupSearchArgsDict', 'outputs.LdapGroupSearch']]] = None,
                  host: pulumi.Input[Optional[_builtins.str]] = None,
                  insecure_no_ssl: pulumi.Input[Optional[_builtins.bool]] = None,
@@ -295,6 +312,7 @@ class LdapConnector(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] client_cert: Path, on the Dex host, of a client certificate for the LDAP server. Requires clientKey.
         :param pulumi.Input[_builtins.str] client_key: Path, on the Dex host, of the private key for clientCert. Requires clientCert.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the LDAP connector.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Union['LdapGroupSearchArgs', 'LdapGroupSearchArgsDict', 'outputs.LdapGroupSearch']] group_search: How Dex finds the user's groups. Without it, tokens carry no groups.
         :param pulumi.Input[_builtins.str] host: Host and port of the LDAP server, e.g. 'ldap.example.com:636'. Without a port, Dex uses 389 when insecureNoSsl is true and 636 otherwise, also with startTls; startTls therefore requires a port.
         :param pulumi.Input[_builtins.bool] insecure_no_ssl: If true, connects without TLS. Passwords then cross the network in plain text; only for an LDAP server on a trusted network.
@@ -335,6 +353,7 @@ class LdapConnector(pulumi.CustomResource):
                  client_cert: pulumi.Input[Optional[_builtins.str]] = None,
                  client_key: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  group_search: pulumi.Input[Optional[Union['LdapGroupSearchArgs', 'LdapGroupSearchArgsDict', 'outputs.LdapGroupSearch']]] = None,
                  host: pulumi.Input[Optional[_builtins.str]] = None,
                  insecure_no_ssl: pulumi.Input[Optional[_builtins.bool]] = None,
@@ -361,6 +380,7 @@ class LdapConnector(pulumi.CustomResource):
             if connector_id is None and not opts.urn:
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
+            __props__.__dict__["grant_types"] = grant_types
             __props__.__dict__["group_search"] = group_search
             if host is None and not opts.urn:
                 raise TypeError("Missing required property 'host'")
@@ -408,6 +428,7 @@ class LdapConnector(pulumi.CustomResource):
         __props__.__dict__["client_cert"] = None
         __props__.__dict__["client_key"] = None
         __props__.__dict__["connector_id"] = None
+        __props__.__dict__["grant_types"] = None
         __props__.__dict__["group_search"] = None
         __props__.__dict__["host"] = None
         __props__.__dict__["insecure_no_ssl"] = None
@@ -465,6 +486,14 @@ class LdapConnector(pulumi.CustomResource):
         Unique identifier for the LDAP connector.
         """
         return pulumi.get(self, "connector_id")
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
 
     @_builtins.property
     @pulumi.getter(name="groupSearch")

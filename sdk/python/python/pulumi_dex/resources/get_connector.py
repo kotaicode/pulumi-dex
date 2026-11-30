@@ -23,10 +23,13 @@ __all__ = [
 
 @pulumi.output_type
 class GetConnectorResult:
-    def __init__(__self__, connector_id=None, name=None, raw_config=None, type=None):
+    def __init__(__self__, connector_id=None, grant_types=None, name=None, raw_config=None, type=None):
         if connector_id and not isinstance(connector_id, str):
             raise TypeError("Expected argument 'connector_id' to be a str")
         pulumi.set(__self__, "connector_id", connector_id)
+        if grant_types and not isinstance(grant_types, list):
+            raise TypeError("Expected argument 'grant_types' to be a list")
+        pulumi.set(__self__, "grant_types", grant_types)
         if name and not isinstance(name, str):
             raise TypeError("Expected argument 'name' to be a str")
         pulumi.set(__self__, "name", name)
@@ -44,6 +47,14 @@ class GetConnectorResult:
         The connector ID.
         """
         return pulumi.get(self, "connector_id")
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> Sequence[_builtins.str]:
+        """
+        Grant types the connector may be used for; empty means every grant type. Always empty on Dex v2.45, which has no such restriction.
+        """
+        return pulumi.get(self, "grant_types")
 
     @_builtins.property
     @pulumi.getter
@@ -77,6 +88,7 @@ class AwaitableGetConnectorResult(GetConnectorResult):
             yield self
         return GetConnectorResult(
             connector_id=self.connector_id,
+            grant_types=self.grant_types,
             name=self.name,
             raw_config=self.raw_config,
             type=self.type)
@@ -96,6 +108,7 @@ def get_connector(id: Optional[_builtins.str] = None,
 
     return AwaitableGetConnectorResult(
         connector_id=pulumi.get(__ret__, 'connector_id'),
+        grant_types=pulumi.get(__ret__, 'grant_types'),
         name=pulumi.get(__ret__, 'name'),
         raw_config=pulumi.get(__ret__, 'raw_config'),
         type=pulumi.get(__ret__, 'type'))
@@ -112,6 +125,7 @@ def get_connector_output(id: pulumi.Input[Optional[_builtins.str]] = None,
     __ret__ = pulumi.runtime.invoke_output('dex:resources:getConnector', __args__, opts=opts, typ=GetConnectorResult)
     return __ret__.apply(lambda __response__: GetConnectorResult(
         connector_id=pulumi.get(__response__, 'connector_id'),
+        grant_types=pulumi.get(__response__, 'grant_types'),
         name=pulumi.get(__response__, 'name'),
         raw_config=pulumi.get(__response__, 'raw_config'),
         type=pulumi.get(__response__, 'type')))

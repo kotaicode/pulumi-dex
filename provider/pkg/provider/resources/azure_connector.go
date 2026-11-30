@@ -28,6 +28,8 @@ type AzureOidcConnectorArgs struct {
 	Scopes         []string       `pulumi:"scopes,optional"`
 	UserNameSource *string        `pulumi:"userNameSource,optional"`              // "preferred_username" | "upn" | "email"
 	ExtraOidc      map[string]any `pulumi:"extraOidc,optional" provider:"secret"` // Additional OIDC config fields
+
+	ConnectorGrantTypes
 }
 
 // AzureOidcConnectorState defines outputs for AzureOidcConnector.
@@ -74,6 +76,7 @@ func (c *AzureOidcConnector) Check(ctx context.Context, req infer.CheckRequest) 
 	if err != nil {
 		return infer.CheckResponse[AzureOidcConnectorArgs]{Failures: failures}, err
 	}
+	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 	failures = append(failures, checkExtensionKeys(req.NewInputs.Get("extraOidc"), "extraOidc", azureOIDCTypedKeys)...)
 
 	// Validate tenantId format (UUID)
@@ -229,6 +232,8 @@ type AzureMicrosoftConnectorArgs struct {
 	// unknown-property error.
 	Groups        *string  `pulumi:"groups,optional"`
 	AllowedGroups []string `pulumi:"allowedGroups,optional"`
+
+	ConnectorGrantTypes
 }
 
 // AzureMicrosoftConnectorState defines outputs for AzureMicrosoftConnector.
@@ -279,6 +284,7 @@ func (c *AzureMicrosoftConnector) Check(ctx context.Context, req infer.CheckRequ
 	if err != nil {
 		return infer.CheckResponse[AzureMicrosoftConnectorArgs]{Failures: failures}, err
 	}
+	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 
 	failures = append(failures, checkMicrosoftGroups(req.NewInputs, args)...)
 

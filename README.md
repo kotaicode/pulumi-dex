@@ -21,7 +21,7 @@ A Pulumi provider for managing Dex (https://dexidp.io/) resources via the Dex gR
 
 ### Prerequisites
 
-- [Pulumi CLI](https://www.pulumi.com/docs/get-started/install/) installed
+- [Pulumi CLI](https://www.pulumi.com/docs/get-started/install/) 3.89.0 or later (see [Dex Compatibility](#dex-compatibility))
 - Go 1.24+ (for building the provider)
 - Access to a Dex instance with gRPC API enabled
 
@@ -97,6 +97,8 @@ The provider reads no environment variables. To take connection settings from th
 | 0.12.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest) |
 
 Every resource, including `LdapConnector`, works on both lines unless noted here: `LocalUser.groups` needs Dex v2.46 (Dex v2.45 would drop the groups silently, so the provider refuses them there), and so does `LdapConnector` with more than one `userSearch.usernameAttributes` entry (Dex v2.45 would store the list and then fail every login). When it connects, the provider asks Dex for its version (Dex v2.45 reports API version 3, v2.46 API version 4). A feature that needs a newer Dex is refused with a message naming the required version; if the version cannot be determined, such features are refused too, with the underlying error. For a Dex outside the supported lines, the provider prints a warning, and existing resources keep working. CI runs a lifecycle suite (create, refresh, preview without changes, update, delete) against a real Dex of each line; to run it locally against your own Dex, see `provider/pkg/provider/resources/live_dex_test.go`.
+
+The provider needs **Pulumi CLI 3.89.0 or later**. A preview compares the program with the inputs the provider last applied, not with the outputs read from Dex. The Pulumi engine sends those old inputs to Diff and Update since 3.74.0 ([pulumi/pulumi#13139](https://github.com/pulumi/pulumi/pull/13139)) and to Delete since 3.89.0 ([pulumi/pulumi#14051](https://github.com/pulumi/pulumi/pull/14051)); the provider framework uses them only when the engine announces both. With an older CLI, it compares with the outputs instead, so every output without a matching input shows up as a change in every preview: a client secret that Dex generated, and an `allowedConnectors` or `grantTypes` list set directly in Dex while the program leaves the field out. Tested with Pulumi CLI 3.278.0.
 
 The provider talks to Dex through its gRPC API, using Dex's official Go bindings `github.com/dexidp/dex/api/v2`. Dex has not tagged these bindings since v2.4.0 (August 2025), although Dex v2.46.0 changed the API, so the provider pins them at the commit of the Dex v2.46.1 release (`75eb19238e10`, Go module version `v2.4.1-0.20261021142137-75eb19238e10`). When Dex publishes a tag (`api/v2.5.0` or later), the provider moves to it; Dependabot proposes that update.
 

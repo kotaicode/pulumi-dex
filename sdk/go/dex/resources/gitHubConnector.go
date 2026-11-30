@@ -22,6 +22,8 @@ type GitHubConnector struct {
 	ClientSecret pulumi.StringOutput `pulumi:"clientSecret"`
 	// Unique identifier for the GitHub connector.
 	ConnectorId pulumi.StringOutput `pulumi:"connectorId"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayOutput `pulumi:"grantTypes"`
 	// GitHub Enterprise hostname (e.g., 'github.example.com'). Leave empty for github.com.
 	HostName pulumi.StringPtrOutput `pulumi:"hostName"`
 	// If true, load all groups (teams) the user is a member of. Defaults to false.
@@ -120,6 +122,8 @@ type gitHubConnectorArgs struct {
 	ClientSecret string `pulumi:"clientSecret"`
 	// Unique identifier for the GitHub connector.
 	ConnectorId string `pulumi:"connectorId"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes []string `pulumi:"grantTypes"`
 	// GitHub Enterprise hostname (e.g., 'github.example.com'). Leave empty for github.com.
 	HostName *string `pulumi:"hostName"`
 	// If true, load all groups (teams) the user is a member of. Defaults to false.
@@ -148,6 +152,8 @@ type GitHubConnectorArgs struct {
 	ClientSecret pulumi.StringInput
 	// Unique identifier for the GitHub connector.
 	ConnectorId pulumi.StringInput
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayInput
 	// GitHub Enterprise hostname (e.g., 'github.example.com'). Leave empty for github.com.
 	HostName pulumi.StringPtrInput
 	// If true, load all groups (teams) the user is a member of. Defaults to false.
@@ -268,6 +274,11 @@ func (o GitHubConnectorOutput) ClientSecret() pulumi.StringOutput {
 // Unique identifier for the GitHub connector.
 func (o GitHubConnectorOutput) ConnectorId() pulumi.StringOutput {
 	return o.ApplyT(func(v *GitHubConnector) pulumi.StringOutput { return v.ConnectorId }).(pulumi.StringOutput)
+}
+
+// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+func (o GitHubConnectorOutput) GrantTypes() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *GitHubConnector) pulumi.StringArrayOutput { return v.GrantTypes }).(pulumi.StringArrayOutput)
 }
 
 // GitHub Enterprise hostname (e.g., 'github.example.com'). Leave empty for github.com.

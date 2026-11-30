@@ -26,6 +26,7 @@ class GitLabConnectorArgs:
                  redirect_uri: pulumi.Input[_builtins.str],
                  base_url: pulumi.Input[Optional[_builtins.str]] = None,
                  get_groups_permission: pulumi.Input[Optional[_builtins.bool]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  use_login_as_id: pulumi.Input[Optional[_builtins.bool]] = None):
         """
@@ -38,6 +39,7 @@ class GitLabConnectorArgs:
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
         :param pulumi.Input[_builtins.str] base_url: GitLab instance base URL. Defaults to 'https://gitlab.com' for GitLab.com.
         :param pulumi.Input[_builtins.bool] get_groups_permission: If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] groups: List of GitLab group names. Only users in these groups will be allowed to authenticate.
         :param pulumi.Input[_builtins.bool] use_login_as_id: If true, use GitLab username as the user ID. Defaults to false.
         """
@@ -50,6 +52,8 @@ class GitLabConnectorArgs:
             pulumi.set(__self__, "base_url", base_url)
         if get_groups_permission is not None:
             pulumi.set(__self__, "get_groups_permission", get_groups_permission)
+        if grant_types is not None:
+            pulumi.set(__self__, "grant_types", grant_types)
         if groups is not None:
             pulumi.set(__self__, "groups", groups)
         if use_login_as_id is not None:
@@ -140,6 +144,18 @@ class GitLabConnectorArgs:
         pulumi.set(self, "get_groups_permission", value)
 
     @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
+
+    @grant_types.setter
+    def grant_types(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "grant_types", value)
+
+    @_builtins.property
     @pulumi.getter
     def groups(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
         """
@@ -175,6 +191,7 @@ class GitLabConnector(pulumi.CustomResource):
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  get_groups_permission: pulumi.Input[Optional[_builtins.bool]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
@@ -190,6 +207,7 @@ class GitLabConnector(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] client_secret: GitLab OAuth application client secret.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the GitLab connector.
         :param pulumi.Input[_builtins.bool] get_groups_permission: If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] groups: List of GitLab group names. Only users in these groups will be allowed to authenticate.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
@@ -224,6 +242,7 @@ class GitLabConnector(pulumi.CustomResource):
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  get_groups_permission: pulumi.Input[Optional[_builtins.bool]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
@@ -248,6 +267,7 @@ class GitLabConnector(pulumi.CustomResource):
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
             __props__.__dict__["get_groups_permission"] = get_groups_permission
+            __props__.__dict__["grant_types"] = grant_types
             __props__.__dict__["groups"] = groups
             if name is None and not opts.urn:
                 raise TypeError("Missing required property 'name'")
@@ -287,6 +307,7 @@ class GitLabConnector(pulumi.CustomResource):
         __props__.__dict__["client_secret"] = None
         __props__.__dict__["connector_id"] = None
         __props__.__dict__["get_groups_permission"] = None
+        __props__.__dict__["grant_types"] = None
         __props__.__dict__["groups"] = None
         __props__.__dict__["name"] = None
         __props__.__dict__["redirect_uri"] = None
@@ -338,6 +359,14 @@ class GitLabConnector(pulumi.CustomResource):
         If true, request 'read_api' scope to fetch group memberships. Defaults to false.
         """
         return pulumi.get(self, "get_groups_permission")
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
 
     @_builtins.property
     @pulumi.getter

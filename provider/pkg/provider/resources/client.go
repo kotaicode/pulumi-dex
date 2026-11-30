@@ -229,7 +229,7 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 	}
 	refreshed := req.Inputs.ClientId != ""
 	raw, _ := infer.GetRawRequest[p.ReadRequest](ctx)
-	allowedState, allowedInputs := readAllowedConnectors(client.AllowedConnectors, req.Inputs.AllowedConnectors,
+	allowedState, allowedInputs := readListInput(client.AllowedConnectors, req.Inputs.AllowedConnectors,
 		listSet(raw.Inputs, "allowedConnectors", req.Inputs.AllowedConnectors), refreshed)
 
 	// Build the state from Dex response
@@ -521,28 +521,6 @@ func requireAllowedConnectors(ctx context.Context, dryRun bool, op string, args 
 		return provider.WrapError(op, "client", args.ClientId, err)
 	}
 	return nil
-}
-
-// readAllowedConnectors reports Dex's list for the state and for the inputs.
-// A list the program manages (a prior input, even an empty one) is reported
-// in both, in the prior order when it holds the same entries. A list set only
-// in Dex is an output on refresh, so an omitted input never proposes a change;
-// an import adopts it, so the restriction shows up in the program.
-func readAllowedConnectors(remote, prior []string, managed, refreshed bool) (state, inputs []string) {
-	switch {
-	case managed:
-		list := inPriorOrder(remote, prior)
-		if list == nil {
-			list = []string{}
-		}
-		return list, list
-	case len(remote) == 0:
-		return nil, nil
-	case refreshed:
-		return remote, nil
-	default:
-		return remote, remote
-	}
 }
 
 // newClientGuidance is how to get a different secret or public flag, which
