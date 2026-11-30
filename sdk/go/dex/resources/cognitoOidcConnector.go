@@ -24,6 +24,8 @@ type CognitoOidcConnector struct {
 	ConnectorId pulumi.StringOutput `pulumi:"connectorId"`
 	// Additional OIDC configuration fields as key-value pairs for advanced scenarios.
 	ExtraOidc pulumi.MapOutput `pulumi:"extraOidc"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayOutput `pulumi:"grantTypes"`
 	// Human-readable name for the connector, displayed to users during login.
 	Name pulumi.StringOutput `pulumi:"name"`
 	// Redirect URI registered in Cognito. Must match Dex's callback URL.
@@ -128,6 +130,8 @@ type cognitoOidcConnectorArgs struct {
 	ConnectorId string `pulumi:"connectorId"`
 	// Additional OIDC configuration fields as key-value pairs for advanced scenarios.
 	ExtraOidc map[string]interface{} `pulumi:"extraOidc"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes []string `pulumi:"grantTypes"`
 	// Human-readable name for the connector, displayed to users during login.
 	Name string `pulumi:"name"`
 	// Redirect URI registered in Cognito. Must match Dex's callback URL.
@@ -152,6 +156,8 @@ type CognitoOidcConnectorArgs struct {
 	ConnectorId pulumi.StringInput
 	// Additional OIDC configuration fields as key-value pairs for advanced scenarios.
 	ExtraOidc pulumi.MapInput
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayInput
 	// Human-readable name for the connector, displayed to users during login.
 	Name pulumi.StringInput
 	// Redirect URI registered in Cognito. Must match Dex's callback URL.
@@ -271,6 +277,11 @@ func (o CognitoOidcConnectorOutput) ConnectorId() pulumi.StringOutput {
 // Additional OIDC configuration fields as key-value pairs for advanced scenarios.
 func (o CognitoOidcConnectorOutput) ExtraOidc() pulumi.MapOutput {
 	return o.ApplyT(func(v *CognitoOidcConnector) pulumi.MapOutput { return v.ExtraOidc }).(pulumi.MapOutput)
+}
+
+// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+func (o CognitoOidcConnectorOutput) GrantTypes() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *CognitoOidcConnector) pulumi.StringArrayOutput { return v.GrantTypes }).(pulumi.StringArrayOutput)
 }
 
 // Human-readable name for the connector, displayed to users during login.

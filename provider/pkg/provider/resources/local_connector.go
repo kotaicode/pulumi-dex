@@ -17,6 +17,8 @@ type LocalConnectorArgs struct {
 	ConnectorId string `pulumi:"connectorId" provider:"replaceOnChanges"`
 	Name        string `pulumi:"name"`
 	Enabled     *bool  `pulumi:"enabled,optional"`
+
+	ConnectorGrantTypes
 }
 
 // LocalConnectorState defines outputs for LocalConnector.
@@ -58,6 +60,7 @@ func (c *LocalConnector) Check(ctx context.Context, req infer.CheckRequest) (inf
 	if err != nil {
 		return infer.CheckResponse[LocalConnectorArgs]{Failures: failures}, err
 	}
+	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 
 	// Dex has no disabled local connector: enabled: false used to be accepted
 	// while password login stayed on.

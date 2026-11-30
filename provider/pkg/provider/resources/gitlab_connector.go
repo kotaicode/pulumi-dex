@@ -24,6 +24,8 @@ type GitLabConnectorArgs struct {
 	Groups              []string `pulumi:"groups,optional"`
 	UseLoginAsID        *bool    `pulumi:"useLoginAsID,optional"`
 	GetGroupsPermission *bool    `pulumi:"getGroupsPermission,optional"`
+
+	ConnectorGrantTypes
 }
 
 // GitLabConnectorState defines outputs for GitLabConnector.
@@ -69,6 +71,7 @@ func (c *GitLabConnector) Check(ctx context.Context, req infer.CheckRequest) (in
 	if err != nil {
 		return infer.CheckResponse[GitLabConnectorArgs]{Failures: failures}, err
 	}
+	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 
 	// Apply defaults
 	if args.BaseURL == nil || *args.BaseURL == "" {

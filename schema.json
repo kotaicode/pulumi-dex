@@ -361,6 +361,13 @@
           "description": "Unique identifier for the Azure Microsoft connector.",
           "replaceOnChanges": true
         },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
         "groups": {
           "type": "string",
           "description": "Removed. This string was written to Dex's groups setting, which is a list, so Dex could not initialize the connector. Use allowedGroups.",
@@ -408,6 +415,13 @@
           "type": "string",
           "description": "Unique identifier for the Azure Microsoft connector.",
           "replaceOnChanges": true
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "groups": {
           "type": "string",
@@ -460,6 +474,13 @@
           },
           "description": "Additional OIDC configuration fields as key-value pairs for advanced scenarios.",
           "secret": true
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "name": {
           "type": "string",
@@ -515,6 +536,13 @@
           },
           "description": "Additional OIDC configuration fields as key-value pairs for advanced scenarios.",
           "secret": true
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "name": {
           "type": "string",
@@ -681,6 +709,13 @@
           "description": "Additional OIDC configuration fields as key-value pairs for advanced scenarios.",
           "secret": true
         },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
         "name": {
           "type": "string",
           "description": "Human-readable name for the connector, displayed to users during login."
@@ -741,6 +776,13 @@
           "description": "Additional OIDC configuration fields as key-value pairs for advanced scenarios.",
           "secret": true
         },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
         "name": {
           "type": "string",
           "description": "Human-readable name for the connector, displayed to users during login."
@@ -787,6 +829,13 @@
           "description": "Unique identifier for the connector.",
           "replaceOnChanges": true
         },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
         "name": {
           "type": "string",
           "description": "Human-readable name for the connector, displayed to users during login."
@@ -815,6 +864,13 @@
           "type": "string",
           "description": "Unique identifier for the connector.",
           "replaceOnChanges": true
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "name": {
           "type": "string",
@@ -856,6 +912,13 @@
           "type": "string",
           "description": "Unique identifier for the GitHub connector.",
           "replaceOnChanges": true
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "hostName": {
           "type": "string",
@@ -918,6 +981,13 @@
           "type": "string",
           "description": "Unique identifier for the GitHub connector.",
           "replaceOnChanges": true
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "hostName": {
           "type": "string",
@@ -992,6 +1062,13 @@
           "type": "boolean",
           "description": "If true, request 'read_api' scope to fetch group memberships. Defaults to false."
         },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
         "groups": {
           "type": "array",
           "items": {
@@ -1041,6 +1118,13 @@
         "getGroupsPermission": {
           "type": "boolean",
           "description": "If true, request 'read_api' scope to fetch group memberships. Defaults to false."
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "groups": {
           "type": "array",
@@ -1093,6 +1177,13 @@
             "type": "string"
           },
           "description": "Map of domain names to admin email addresses. Used for group lookups in Google Workspace."
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "groups": {
           "type": "array",
@@ -1153,6 +1244,13 @@
             "type": "string"
           },
           "description": "Map of domain names to admin email addresses. Used for group lookups in Google Workspace."
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "groups": {
           "type": "array",
@@ -1218,6 +1316,13 @@
           "description": "Unique identifier for the LDAP connector.",
           "replaceOnChanges": true
         },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
         "groupSearch": {
           "$ref": "#/types/dex:resources:LdapGroupSearch",
           "description": "How Dex finds the user's groups. Without it, tokens carry no groups."
@@ -1288,6 +1393,13 @@
           "description": "Unique identifier for the LDAP connector.",
           "replaceOnChanges": true
         },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
         "groupSearch": {
           "$ref": "#/types/dex:resources:LdapGroupSearch",
           "description": "How Dex finds the user's groups. Without it, tokens carry no groups."
@@ -1349,6 +1461,13 @@
           "description": "Deprecated: a local connector in Dex always offers password login. Only true is accepted; to turn password login off, remove the resource.",
           "deprecationMessage": "enabled has no effect in Dex; remove the resource to turn password login off."
         },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
         "name": {
           "type": "string",
           "description": "Human-readable name for the connector, displayed to users during login."
@@ -1368,6 +1487,13 @@
           "type": "boolean",
           "description": "Deprecated: a local connector in Dex always offers password login. Only true is accepted; to turn password login off, remove the resource.",
           "deprecationMessage": "enabled has no effect in Dex; remove the resource to turn password login off."
+        },
+        "grantTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
         },
         "name": {
           "type": "string",
@@ -1536,6 +1662,13 @@
             "description": "The connector ID.",
             "type": "string"
           },
+          "grantTypes": {
+            "description": "Grant types the connector may be used for; empty means every grant type. Always empty on Dex v2.45, which has no such restriction.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "description": "Display name.",
             "type": "string"
@@ -1554,7 +1687,8 @@
           "connectorId",
           "type",
           "name",
-          "rawConfig"
+          "rawConfig",
+          "grantTypes"
         ],
         "type": "object"
       }

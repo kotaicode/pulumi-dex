@@ -61,6 +61,10 @@ export class GoogleConnector extends pulumi.CustomResource {
      */
     declare public readonly domainToAdminEmail: pulumi.Output<{[key: string]: string} | undefined>;
     /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    declare public readonly grantTypes: pulumi.Output<string[] | undefined>;
+    /**
      * List of Google Groups. Only users in these groups will be allowed to authenticate.
      */
     declare public readonly groups: pulumi.Output<string[] | undefined>;
@@ -115,6 +119,7 @@ export class GoogleConnector extends pulumi.CustomResource {
             resourceInputs["clientSecret"] = args?.clientSecret ? pulumi.secret(args.clientSecret) : undefined;
             resourceInputs["connectorId"] = args?.connectorId;
             resourceInputs["domainToAdminEmail"] = args?.domainToAdminEmail;
+            resourceInputs["grantTypes"] = args?.grantTypes;
             resourceInputs["groups"] = args?.groups;
             resourceInputs["hostedDomains"] = args?.hostedDomains;
             resourceInputs["name"] = args?.name;
@@ -126,6 +131,7 @@ export class GoogleConnector extends pulumi.CustomResource {
             resourceInputs["clientSecret"] = undefined /*out*/;
             resourceInputs["connectorId"] = undefined /*out*/;
             resourceInputs["domainToAdminEmail"] = undefined /*out*/;
+            resourceInputs["grantTypes"] = undefined /*out*/;
             resourceInputs["groups"] = undefined /*out*/;
             resourceInputs["hostedDomains"] = undefined /*out*/;
             resourceInputs["name"] = undefined /*out*/;
@@ -162,6 +168,10 @@ export interface GoogleConnectorArgs {
      * Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
      */
     domainToAdminEmail?: pulumi.Input<{[key: string]: pulumi.Input<string>} | undefined>;
+    /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    grantTypes?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**
      * List of Google Groups. Only users in these groups will be allowed to authenticate.
      */

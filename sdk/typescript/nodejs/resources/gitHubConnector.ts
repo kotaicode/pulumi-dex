@@ -59,6 +59,10 @@ export class GitHubConnector extends pulumi.CustomResource {
      */
     declare public readonly connectorId: pulumi.Output<string>;
     /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    declare public readonly grantTypes: pulumi.Output<string[] | undefined>;
+    /**
      * GitHub Enterprise hostname (e.g., 'github.example.com'). Leave empty for github.com.
      */
     declare public readonly hostName: pulumi.Output<string | undefined>;
@@ -124,6 +128,7 @@ export class GitHubConnector extends pulumi.CustomResource {
             resourceInputs["clientId"] = args?.clientId;
             resourceInputs["clientSecret"] = args?.clientSecret ? pulumi.secret(args.clientSecret) : undefined;
             resourceInputs["connectorId"] = args?.connectorId;
+            resourceInputs["grantTypes"] = args?.grantTypes;
             resourceInputs["hostName"] = args?.hostName;
             resourceInputs["loadAllGroups"] = args?.loadAllGroups;
             resourceInputs["name"] = args?.name;
@@ -137,6 +142,7 @@ export class GitHubConnector extends pulumi.CustomResource {
             resourceInputs["clientId"] = undefined /*out*/;
             resourceInputs["clientSecret"] = undefined /*out*/;
             resourceInputs["connectorId"] = undefined /*out*/;
+            resourceInputs["grantTypes"] = undefined /*out*/;
             resourceInputs["hostName"] = undefined /*out*/;
             resourceInputs["loadAllGroups"] = undefined /*out*/;
             resourceInputs["name"] = undefined /*out*/;
@@ -172,6 +178,10 @@ export interface GitHubConnectorArgs {
      * Unique identifier for the GitHub connector.
      */
     connectorId: pulumi.Input<string>;
+    /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    grantTypes?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**
      * GitHub Enterprise hostname (e.g., 'github.example.com'). Leave empty for github.com.
      */

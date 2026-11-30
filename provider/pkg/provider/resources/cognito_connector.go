@@ -28,6 +28,8 @@ type CognitoOidcConnectorArgs struct {
 	Scopes         []string       `pulumi:"scopes,optional"`
 	UserNameSource *string        `pulumi:"userNameSource,optional"` // "email" | "sub"
 	ExtraOidc      map[string]any `pulumi:"extraOidc,optional" provider:"secret"`
+
+	ConnectorGrantTypes
 }
 
 // CognitoOidcConnectorState defines outputs for CognitoOidcConnector.
@@ -75,6 +77,7 @@ func (c *CognitoOidcConnector) Check(ctx context.Context, req infer.CheckRequest
 	if err != nil {
 		return infer.CheckResponse[CognitoOidcConnectorArgs]{Failures: failures}, err
 	}
+	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 	failures = append(failures, checkExtensionKeys(req.NewInputs.Get("extraOidc"), "extraOidc", cognitoOIDCTypedKeys)...)
 
 	// Validate region format (basic check)

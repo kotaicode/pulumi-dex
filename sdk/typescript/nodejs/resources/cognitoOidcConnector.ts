@@ -61,6 +61,10 @@ export class CognitoOidcConnector extends pulumi.CustomResource {
      */
     declare public readonly extraOidc: pulumi.Output<{[key: string]: any} | undefined>;
     /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    declare public readonly grantTypes: pulumi.Output<string[] | undefined>;
+    /**
      * Human-readable name for the connector, displayed to users during login.
      */
     declare public readonly name: pulumi.Output<string>;
@@ -121,6 +125,7 @@ export class CognitoOidcConnector extends pulumi.CustomResource {
             resourceInputs["clientSecret"] = args?.clientSecret ? pulumi.secret(args.clientSecret) : undefined;
             resourceInputs["connectorId"] = args?.connectorId;
             resourceInputs["extraOidc"] = args?.extraOidc ? pulumi.secret(args.extraOidc) : undefined;
+            resourceInputs["grantTypes"] = args?.grantTypes;
             resourceInputs["name"] = args?.name;
             resourceInputs["redirectUri"] = args?.redirectUri;
             resourceInputs["region"] = args?.region;
@@ -132,6 +137,7 @@ export class CognitoOidcConnector extends pulumi.CustomResource {
             resourceInputs["clientSecret"] = undefined /*out*/;
             resourceInputs["connectorId"] = undefined /*out*/;
             resourceInputs["extraOidc"] = undefined /*out*/;
+            resourceInputs["grantTypes"] = undefined /*out*/;
             resourceInputs["name"] = undefined /*out*/;
             resourceInputs["redirectUri"] = undefined /*out*/;
             resourceInputs["region"] = undefined /*out*/;
@@ -168,6 +174,10 @@ export interface CognitoOidcConnectorArgs {
      * Additional OIDC configuration fields as key-value pairs for advanced scenarios.
      */
     extraOidc?: pulumi.Input<{[key: string]: any} | undefined>;
+    /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    grantTypes?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**
      * Human-readable name for the connector, displayed to users during login.
      */

@@ -3,6 +3,7 @@ package resources
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"slices"
 	"strings"
@@ -289,6 +290,9 @@ func (f *fakeDex) CreateConnector(_ context.Context, req *api.CreateConnectorReq
 	defer f.mu.Unlock()
 	f.writes++
 	c := req.GetConnector()
+	if err := fakeCheckGrantTypes(c.GetGrantTypes()); err != nil {
+		return nil, err
+	}
 	if f.staticConnectors[c.GetId()] {
 		return nil, status.Error(codes.Unknown, "create connector: static connectors: read-only cannot create connector")
 	}
@@ -300,7 +304,9 @@ func (f *fakeDex) CreateConnector(_ context.Context, req *api.CreateConnectorReq
 	}
 	f.connectors[c.GetId()] = &api.Connector{
 		Id: c.GetId(), Type: c.GetType(), Name: c.GetName(), Config: append([]byte(nil), c.GetConfig()...),
-		GrantTypes: append([]string(nil), c.GetGrantTypes()...),
+	}
+	if f.accessSupported() {
+		f.connectors[c.GetId()].GrantTypes = append([]string(nil), c.GetGrantTypes()...)
 	}
 	if f.createErr != nil {
 		return nil, f.createErr
@@ -314,6 +320,9 @@ func (f *fakeDex) UpdateConnector(_ context.Context, req *api.UpdateConnectorReq
 	f.writes++
 	if f.connectorWriteErr != nil {
 		return nil, f.connectorWriteErr
+	}
+	if err := fakeCheckGrantTypes(req.GetNewGrantTypes().GetGrantTypes()); err != nil {
+		return nil, err
 	}
 	c, ok := f.connectors[req.Id]
 	if !ok {
@@ -330,10 +339,25 @@ func (f *fakeDex) UpdateConnector(_ context.Context, req *api.UpdateConnectorReq
 	if len(req.NewConfig) != 0 {
 		c.Config = req.NewConfig
 	}
-	if req.NewGrantTypes != nil {
+	if req.NewGrantTypes != nil && f.accessSupported() {
 		c.GrantTypes = req.NewGrantTypes.GrantTypes
 	}
 	return &api.UpdateConnectorResp{}, nil
+}
+
+// fakeGrantTypes is Dex v2.46.1's connectors.ConnectorGrantTypes, copied
+// here so that the provider's own list is checked against it.
+var fakeGrantTypes = []string{"authorization_code", "refresh_token", "implicit", "password",
+	"urn:ietf:params:oauth:grant-type:device_code", "urn:ietf:params:oauth:grant-type:token-exchange"}
+
+// fakeCheckGrantTypes refuses values outside fakeGrantTypes, with Dex's message.
+func fakeCheckGrantTypes(grantTypes []string) error {
+	for _, gt := range grantTypes {
+		if !slices.Contains(fakeGrantTypes, gt) {
+			return fmt.Errorf("unknown grant type %q", gt)
+		}
+	}
+	return nil
 }
 
 func (f *fakeDex) DeleteConnector(_ context.Context, req *api.DeleteConnectorReq) (*api.DeleteConnectorResp, error) {

@@ -26,6 +26,7 @@ class AzureMicrosoftConnectorArgs:
                  redirect_uri: pulumi.Input[_builtins.str],
                  tenant: pulumi.Input[_builtins.str],
                  allowed_groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[_builtins.str]] = None):
         """
         The set of arguments for constructing a AzureMicrosoftConnector resource.
@@ -37,6 +38,7 @@ class AzureMicrosoftConnectorArgs:
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in Azure AD. Must match Dex's callback URL.
         :param pulumi.Input[_builtins.str] tenant: Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] allowed_groups: Groups whose members may log in through this connector (Dex's groups setting). Requires a specific tenant ID or domain: Dex ignores the list for 'common', 'organizations' and 'consumers'. Omit it to allow every user of the tenant; an empty list is rejected because Dex would treat it the same way.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[_builtins.str] groups: Removed. This string was written to Dex's groups setting, which is a list, so Dex could not initialize the connector. Use allowedGroups.
         """
         pulumi.set(__self__, "client_id", client_id)
@@ -47,6 +49,8 @@ class AzureMicrosoftConnectorArgs:
         pulumi.set(__self__, "tenant", tenant)
         if allowed_groups is not None:
             pulumi.set(__self__, "allowed_groups", allowed_groups)
+        if grant_types is not None:
+            pulumi.set(__self__, "grant_types", grant_types)
         if groups is not None:
             warnings.warn("""groups is no longer supported; use allowedGroups to restrict login to members of groups.""", DeprecationWarning)
             pulumi.log.warn("""groups is deprecated: groups is no longer supported; use allowedGroups to restrict login to members of groups.""")
@@ -138,6 +142,18 @@ class AzureMicrosoftConnectorArgs:
         pulumi.set(self, "allowed_groups", value)
 
     @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
+
+    @grant_types.setter
+    def grant_types(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "grant_types", value)
+
+    @_builtins.property
     @pulumi.getter
     @_utilities.deprecated("""groups is no longer supported; use allowedGroups to restrict login to members of groups.""")
     def groups(self) -> pulumi.Input[Optional[_builtins.str]]:
@@ -161,6 +177,7 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
@@ -175,6 +192,7 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] client_id: Azure AD application (client) ID.
         :param pulumi.Input[_builtins.str] client_secret: Azure AD application client secret.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the Azure Microsoft connector.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[_builtins.str] groups: Removed. This string was written to Dex's groups setting, which is a list, so Dex could not initialize the connector. Use allowedGroups.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in Azure AD. Must match Dex's callback URL.
@@ -208,6 +226,7 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
@@ -231,6 +250,7 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
             if connector_id is None and not opts.urn:
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
+            __props__.__dict__["grant_types"] = grant_types
             __props__.__dict__["groups"] = groups
             if name is None and not opts.urn:
                 raise TypeError("Missing required property 'name'")
@@ -271,6 +291,7 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
         __props__.__dict__["client_id"] = None
         __props__.__dict__["client_secret"] = None
         __props__.__dict__["connector_id"] = None
+        __props__.__dict__["grant_types"] = None
         __props__.__dict__["groups"] = None
         __props__.__dict__["name"] = None
         __props__.__dict__["redirect_uri"] = None
@@ -314,6 +335,14 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
         Unique identifier for the Azure Microsoft connector.
         """
         return pulumi.get(self, "connector_id")
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
 
     @_builtins.property
     @pulumi.getter

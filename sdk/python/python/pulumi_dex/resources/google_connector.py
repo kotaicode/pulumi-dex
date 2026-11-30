@@ -25,6 +25,7 @@ class GoogleConnectorArgs:
                  name: pulumi.Input[_builtins.str],
                  redirect_uri: pulumi.Input[_builtins.str],
                  domain_to_admin_email: pulumi.Input[Optional[Mapping[str, pulumi.Input[_builtins.str]]]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  hosted_domains: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  prompt_type: pulumi.Input[Optional[_builtins.str]] = None,
@@ -38,6 +39,7 @@ class GoogleConnectorArgs:
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in Google OAuth app. Must match Dex's callback URL.
         :param pulumi.Input[Mapping[str, pulumi.Input[_builtins.str]]] domain_to_admin_email: Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] groups: List of Google Groups. Only users in these groups will be allowed to authenticate.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] hosted_domains: List of Google Workspace domains. Only users with email addresses in these domains will be allowed to authenticate.
         :param pulumi.Input[_builtins.str] prompt_type: OAuth prompt type. Valid values: 'consent' (default) or 'select_account'.
@@ -50,6 +52,8 @@ class GoogleConnectorArgs:
         pulumi.set(__self__, "redirect_uri", redirect_uri)
         if domain_to_admin_email is not None:
             pulumi.set(__self__, "domain_to_admin_email", domain_to_admin_email)
+        if grant_types is not None:
+            pulumi.set(__self__, "grant_types", grant_types)
         if groups is not None:
             pulumi.set(__self__, "groups", groups)
         if hosted_domains is not None:
@@ -132,6 +136,18 @@ class GoogleConnectorArgs:
         pulumi.set(self, "domain_to_admin_email", value)
 
     @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
+
+    @grant_types.setter
+    def grant_types(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "grant_types", value)
+
+    @_builtins.property
     @pulumi.getter
     def groups(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
         """
@@ -190,6 +206,7 @@ class GoogleConnector(pulumi.CustomResource):
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  domain_to_admin_email: pulumi.Input[Optional[Mapping[str, pulumi.Input[_builtins.str]]]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  hosted_domains: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
@@ -206,6 +223,7 @@ class GoogleConnector(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] client_secret: Google OAuth client secret.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the Google connector.
         :param pulumi.Input[Mapping[str, pulumi.Input[_builtins.str]]] domain_to_admin_email: Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] groups: List of Google Groups. Only users in these groups will be allowed to authenticate.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] hosted_domains: List of Google Workspace domains. Only users with email addresses in these domains will be allowed to authenticate.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
@@ -241,6 +259,7 @@ class GoogleConnector(pulumi.CustomResource):
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  domain_to_admin_email: pulumi.Input[Optional[Mapping[str, pulumi.Input[_builtins.str]]]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  hosted_domains: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
@@ -266,6 +285,7 @@ class GoogleConnector(pulumi.CustomResource):
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
             __props__.__dict__["domain_to_admin_email"] = domain_to_admin_email
+            __props__.__dict__["grant_types"] = grant_types
             __props__.__dict__["groups"] = groups
             __props__.__dict__["hosted_domains"] = hosted_domains
             if name is None and not opts.urn:
@@ -306,6 +326,7 @@ class GoogleConnector(pulumi.CustomResource):
         __props__.__dict__["client_secret"] = None
         __props__.__dict__["connector_id"] = None
         __props__.__dict__["domain_to_admin_email"] = None
+        __props__.__dict__["grant_types"] = None
         __props__.__dict__["groups"] = None
         __props__.__dict__["hosted_domains"] = None
         __props__.__dict__["name"] = None
@@ -351,6 +372,14 @@ class GoogleConnector(pulumi.CustomResource):
         Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
         """
         return pulumi.get(self, "domain_to_admin_email")
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
 
     @_builtins.property
     @pulumi.getter

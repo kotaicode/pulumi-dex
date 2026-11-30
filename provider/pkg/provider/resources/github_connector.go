@@ -34,6 +34,8 @@ type GitHubConnectorArgs struct {
 	PreferredEmailDomain *string     `pulumi:"preferredEmailDomain,optional"`
 	HostName             *string     `pulumi:"hostName,optional"` // For GitHub Enterprise
 	RootCA               *string     `pulumi:"rootCA,optional"`   // For GitHub Enterprise
+
+	ConnectorGrantTypes
 }
 
 // GitHubConnectorState defines outputs for GitHubConnector.
@@ -88,6 +90,7 @@ func (c *GitHubConnector) Check(ctx context.Context, req infer.CheckRequest) (in
 	if err != nil {
 		return infer.CheckResponse[GitHubConnectorArgs]{Failures: failures}, err
 	}
+	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 
 	// Validate teamNameField
 	if args.TeamNameField != nil {

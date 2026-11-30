@@ -26,6 +26,8 @@ type LdapConnector struct {
 	ClientKey pulumi.StringPtrOutput `pulumi:"clientKey"`
 	// Unique identifier for the LDAP connector.
 	ConnectorId pulumi.StringOutput `pulumi:"connectorId"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayOutput `pulumi:"grantTypes"`
 	// How Dex finds the user's groups. Without it, tokens carry no groups.
 	GroupSearch LdapGroupSearchPtrOutput `pulumi:"groupSearch"`
 	// Host and port of the LDAP server, e.g. 'ldap.example.com:636'. Without a port, Dex uses 389 when insecureNoSsl is true and 636 otherwise, also with startTls; startTls therefore requires a port.
@@ -127,6 +129,8 @@ type ldapConnectorArgs struct {
 	ClientKey *string `pulumi:"clientKey"`
 	// Unique identifier for the LDAP connector.
 	ConnectorId string `pulumi:"connectorId"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes []string `pulumi:"grantTypes"`
 	// How Dex finds the user's groups. Without it, tokens carry no groups.
 	GroupSearch *LdapGroupSearch `pulumi:"groupSearch"`
 	// Host and port of the LDAP server, e.g. 'ldap.example.com:636'. Without a port, Dex uses 389 when insecureNoSsl is true and 636 otherwise, also with startTls; startTls therefore requires a port.
@@ -161,6 +165,8 @@ type LdapConnectorArgs struct {
 	ClientKey pulumi.StringPtrInput
 	// Unique identifier for the LDAP connector.
 	ConnectorId pulumi.StringInput
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayInput
 	// How Dex finds the user's groups. Without it, tokens carry no groups.
 	GroupSearch LdapGroupSearchPtrInput
 	// Host and port of the LDAP server, e.g. 'ldap.example.com:636'. Without a port, Dex uses 389 when insecureNoSsl is true and 636 otherwise, also with startTls; startTls therefore requires a port.
@@ -293,6 +299,11 @@ func (o LdapConnectorOutput) ClientKey() pulumi.StringPtrOutput {
 // Unique identifier for the LDAP connector.
 func (o LdapConnectorOutput) ConnectorId() pulumi.StringOutput {
 	return o.ApplyT(func(v *LdapConnector) pulumi.StringOutput { return v.ConnectorId }).(pulumi.StringOutput)
+}
+
+// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+func (o LdapConnectorOutput) GrantTypes() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *LdapConnector) pulumi.StringArrayOutput { return v.GrantTypes }).(pulumi.StringArrayOutput)
 }
 
 // How Dex finds the user's groups. Without it, tokens carry no groups.

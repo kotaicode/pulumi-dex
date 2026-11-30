@@ -101,6 +101,8 @@ type GetConnectorResult struct {
 	Type        string `pulumi:"type"`
 	Name        string `pulumi:"name"`
 	RawConfig   string `pulumi:"rawConfig" provider:"secret"`
+
+	GrantTypes []string `pulumi:"grantTypes"`
 }
 
 func (f *GetConnector) Annotate(a infer.Annotator) {
@@ -118,6 +120,8 @@ func (r *GetConnectorResult) Annotate(a infer.Annotator) {
 	a.Describe(&r.Type, "Dex connector type, for example oidc, github or ldap.")
 	a.Describe(&r.Name, "Display name.")
 	a.Describe(&r.RawConfig, "Connector configuration as stored in Dex, as JSON.")
+	a.Describe(&r.GrantTypes, "Grant types the connector may be used for; empty means every grant type. "+
+		"Always empty on Dex v2.45, which has no such restriction.")
 }
 
 func (f *GetConnector) Invoke(ctx context.Context, req infer.FunctionRequest[GetConnectorArgs]) (infer.FunctionResponse[GetConnectorResult], error) {
@@ -136,6 +140,7 @@ func (f *GetConnector) Invoke(ctx context.Context, req infer.FunctionRequest[Get
 		if c.GetId() == id {
 			return infer.FunctionResponse[GetConnectorResult]{Output: GetConnectorResult{
 				ConnectorId: c.GetId(), Type: c.GetType(), Name: c.GetName(), RawConfig: string(c.GetConfig()),
+				GrantTypes: c.GetGrantTypes(),
 			}}, nil
 		}
 	}

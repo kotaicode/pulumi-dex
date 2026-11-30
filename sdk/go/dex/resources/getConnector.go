@@ -30,6 +30,8 @@ type LookupConnectorArgs struct {
 type LookupConnectorResult struct {
 	// The connector ID.
 	ConnectorId string `pulumi:"connectorId"`
+	// Grant types the connector may be used for; empty means every grant type. Always empty on Dex v2.45, which has no such restriction.
+	GrantTypes []string `pulumi:"grantTypes"`
 	// Display name.
 	Name string `pulumi:"name"`
 	// Connector configuration as stored in Dex, as JSON.
@@ -69,6 +71,11 @@ func (o LookupConnectorResultOutput) ToLookupConnectorResultOutputWithContext(ct
 // The connector ID.
 func (o LookupConnectorResultOutput) ConnectorId() pulumi.StringOutput {
 	return o.ApplyT(func(v LookupConnectorResult) string { return v.ConnectorId }).(pulumi.StringOutput)
+}
+
+// Grant types the connector may be used for; empty means every grant type. Always empty on Dex v2.45, which has no such restriction.
+func (o LookupConnectorResultOutput) GrantTypes() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v LookupConnectorResult) []string { return v.GrantTypes }).(pulumi.StringArrayOutput)
 }
 
 // Display name.

@@ -51,6 +51,10 @@ export class Connector extends pulumi.CustomResource {
      */
     declare public readonly connectorId: pulumi.Output<string>;
     /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    declare public readonly grantTypes: pulumi.Output<string[] | undefined>;
+    /**
      * Human-readable name for the connector, displayed to users during login.
      */
     declare public readonly name: pulumi.Output<string>;
@@ -88,12 +92,14 @@ export class Connector extends pulumi.CustomResource {
                 throw new Error("Missing required property 'type'");
             }
             resourceInputs["connectorId"] = args?.connectorId;
+            resourceInputs["grantTypes"] = args?.grantTypes;
             resourceInputs["name"] = args?.name;
             resourceInputs["oidcConfig"] = args?.oidcConfig;
             resourceInputs["rawConfig"] = args?.rawConfig ? pulumi.secret(args.rawConfig) : undefined;
             resourceInputs["type"] = args?.type;
         } else {
             resourceInputs["connectorId"] = undefined /*out*/;
+            resourceInputs["grantTypes"] = undefined /*out*/;
             resourceInputs["name"] = undefined /*out*/;
             resourceInputs["oidcConfig"] = undefined /*out*/;
             resourceInputs["rawConfig"] = undefined /*out*/;
@@ -116,6 +122,10 @@ export interface ConnectorArgs {
      * Unique identifier for the connector.
      */
     connectorId: pulumi.Input<string>;
+    /**
+     * Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+     */
+    grantTypes?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**
      * Human-readable name for the connector, displayed to users during login.
      */

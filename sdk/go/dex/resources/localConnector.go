@@ -22,6 +22,8 @@ type LocalConnector struct {
 	//
 	// Deprecated: enabled has no effect in Dex; remove the resource to turn password login off.
 	Enabled pulumi.BoolPtrOutput `pulumi:"enabled"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayOutput `pulumi:"grantTypes"`
 	// Human-readable name for the connector, displayed to users during login.
 	Name pulumi.StringOutput `pulumi:"name"`
 }
@@ -88,6 +90,8 @@ type localConnectorArgs struct {
 	//
 	// Deprecated: enabled has no effect in Dex; remove the resource to turn password login off.
 	Enabled *bool `pulumi:"enabled"`
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes []string `pulumi:"grantTypes"`
 	// Human-readable name for the connector, displayed to users during login.
 	Name string `pulumi:"name"`
 }
@@ -100,6 +104,8 @@ type LocalConnectorArgs struct {
 	//
 	// Deprecated: enabled has no effect in Dex; remove the resource to turn password login off.
 	Enabled pulumi.BoolPtrInput
+	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+	GrantTypes pulumi.StringArrayInput
 	// Human-readable name for the connector, displayed to users during login.
 	Name pulumi.StringInput
 }
@@ -201,6 +207,11 @@ func (o LocalConnectorOutput) ConnectorId() pulumi.StringOutput {
 // Deprecated: enabled has no effect in Dex; remove the resource to turn password login off.
 func (o LocalConnectorOutput) Enabled() pulumi.BoolPtrOutput {
 	return o.ApplyT(func(v *LocalConnector) pulumi.BoolPtrOutput { return v.Enabled }).(pulumi.BoolPtrOutput)
+}
+
+// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+func (o LocalConnectorOutput) GrantTypes() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *LocalConnector) pulumi.StringArrayOutput { return v.GrantTypes }).(pulumi.StringArrayOutput)
 }
 
 // Human-readable name for the connector, displayed to users during login.

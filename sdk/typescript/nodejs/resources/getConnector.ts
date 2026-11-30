@@ -27,6 +27,10 @@ export interface GetConnectorResult {
      */
     readonly connectorId: string;
     /**
+     * Grant types the connector may be used for; empty means every grant type. Always empty on Dex v2.45, which has no such restriction.
+     */
+    readonly grantTypes: string[];
+    /**
      * Display name.
      */
     readonly name: string;

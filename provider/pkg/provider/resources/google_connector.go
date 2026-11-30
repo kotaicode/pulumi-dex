@@ -25,6 +25,8 @@ type GoogleConnectorArgs struct {
 	Groups                 []string          `pulumi:"groups,optional"`
 	ServiceAccountFilePath *string           `pulumi:"serviceAccountFilePath,optional"`
 	DomainToAdminEmail     map[string]string `pulumi:"domainToAdminEmail,optional"`
+
+	ConnectorGrantTypes
 }
 
 // GoogleConnectorState defines outputs for GoogleConnector.
@@ -71,6 +73,7 @@ func (c *GoogleConnector) Check(ctx context.Context, req infer.CheckRequest) (in
 	if err != nil {
 		return infer.CheckResponse[GoogleConnectorArgs]{Failures: failures}, err
 	}
+	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 
 	// Apply defaults
 	if args.PromptType == nil || *args.PromptType == "" {

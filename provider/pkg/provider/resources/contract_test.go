@@ -159,6 +159,8 @@ var contractScenarios = []struct {
 	{"type mismatch", contractTypeMismatch},
 	{"unknown inputs at preview", contractUnknownInputs},
 	{"grant types survive update", contractGrantTypes},
+	{"managed grant types", contractManagedGrantTypes},
+	{"grant types refused on Dex v2.45", contractGrantTypesRefused},
 }
 
 func runConnectorContract(t *testing.T, newDex func(t *testing.T) contractDex) {
@@ -230,6 +232,8 @@ func rawDelete(t *testing.T, raw api.DexClient, id string) {
 }
 
 // assertNoChanges runs the next preview of program against what Read returned.
+// The engine sends the old inputs, and infer diffs against them; the harness
+// does not tell infer so, so the refreshed inputs are passed as the base.
 func assertNoChanges(t *testing.T, s integration.Server, c connectorContract, read p.ReadResponse, program map[string]property.Value, when string) {
 	t.Helper()
 	urn := testURN(c.token)
@@ -237,7 +241,7 @@ func assertNoChanges(t *testing.T, s integration.Server, c connectorContract, re
 	if err != nil || len(checked.Failures) > 0 {
 		t.Fatalf("%s: Check: %v %v", when, err, checked.Failures)
 	}
-	diff, err := s.Diff(p.DiffRequest{ID: read.ID, Urn: urn, State: read.Properties, OldInputs: read.Inputs, Inputs: checked.Inputs})
+	diff, err := s.Diff(p.DiffRequest{ID: read.ID, Urn: urn, State: read.Inputs, OldInputs: read.Inputs, Inputs: checked.Inputs})
 	if err != nil {
 		t.Fatalf("%s: Diff: %v", when, err)
 	}
@@ -577,4 +581,127 @@ func contractGrantTypes(t *testing.T, d contractDex, c connectorContract) {
 		t.Fatalf("refresh: id=%q err=%v", refreshed.ID, err)
 	}
 	assertNoChanges(t, s, c, refreshed, renamed, "preview after refresh")
+}
+
+// grantTypesOf returns the grantTypes in m, and whether it is present at all.
+func grantTypesOf(m property.Map) ([]string, bool) {
+	v, ok := m.GetOk("grantTypes")
+	if !ok || v.IsNull() {
+		return nil, false
+	}
+	var out []string
+	for _, e := range v.AsArray().All() {
+		out = append(out, e.AsString())
+	}
+	return out, true
+}
+
+// grantTypes managed by the program: sent on create and on update, kept when
+// another field changes, cleared by an explicit empty list, and adopted on
+// import. Removing a managed list from the program fails at preview.
+func contractManagedGrantTypes(t *testing.T, d contractDex, c connectorContract) {
+	if !d.grantTypes {
+		t.Skip("the server does not store connector grant types (Dex v2.45)")
+	}
+	s, raw, id, urn := d.provider(t), d.raw(t), d.id(c.short()), testURN(c.token)
+	restricted := []string{"authorization_code", "refresh_token"}
+	program := with(c.inputs(id), map[string]property.Value{"grantTypes": strs(restricted...)})
+	checked, created := contractCreate(t, d, s, c, program)
+	if got := storedConnector(t, raw, id).GetGrantTypes(); !slices.Equal(got, restricted) {
+		t.Fatalf("after create Dex has grant types %v, want %v", got, restricted)
+	}
+	refreshed, err := s.Read(p.ReadRequest{ID: id, Urn: urn, Properties: created.Properties, Inputs: checked})
+	if err != nil || refreshed.ID != id {
+		t.Fatalf("refresh: id=%q err=%v", refreshed.ID, err)
+	}
+	if got, _ := grantTypesOf(refreshed.Inputs); !slices.Equal(got, restricted) {
+		t.Errorf("refreshed inputs: grant types %v", got)
+	}
+	assertNoChanges(t, s, c, refreshed, program, "preview after refresh")
+
+	inputs, state := refreshed.Inputs, refreshed.Properties
+	apply := func(t *testing.T, program map[string]property.Value) {
+		t.Helper()
+		next, err := s.Check(p.CheckRequest{Urn: urn, State: inputs, Inputs: property.NewMap(program)})
+		if err != nil || len(next.Failures) > 0 {
+			t.Fatalf("Check: %v %v", err, next.Failures)
+		}
+		updated, err := s.Update(p.UpdateRequest{ID: id, Urn: urn, State: state, OldInputs: inputs, Inputs: next.Inputs})
+		if err != nil {
+			t.Fatalf("Update: %v", err)
+		}
+		inputs, state = next.Inputs, updated.Properties
+	}
+
+	renamed := with(program, map[string]property.Value{"name": str("Contract renamed")})
+	apply(t, renamed)
+	if got := storedConnector(t, raw, id); got.GetName() != "Contract renamed" || !slices.Equal(got.GetGrantTypes(), restricted) {
+		t.Errorf("after a rename Dex has name %q grant types %v, want the rename and %v", got.GetName(), got.GetGrantTypes(), restricted)
+	}
+
+	password := with(renamed, map[string]property.Value{"grantTypes": strs("password")})
+	apply(t, password)
+	if got := storedConnector(t, raw, id).GetGrantTypes(); !slices.Equal(got, []string{"password"}) {
+		t.Errorf("after changing the list Dex has %v", got)
+	}
+
+	without := with(renamed, nil)
+	delete(without, "grantTypes")
+	removed, err := s.Check(p.CheckRequest{Urn: urn, State: inputs, Inputs: property.NewMap(without)})
+	if err != nil || len(removed.Failures) != 1 || removed.Failures[0].Property != "grantTypes" ||
+		!strings.Contains(removed.Failures[0].Reason, "grantTypes: []") {
+		t.Errorf("removing a managed list: failures %v err %v, want one naming grantTypes: []", removed.Failures, err)
+	}
+
+	empty := with(renamed, map[string]property.Value{"grantTypes": strs()})
+	next, err := s.Check(p.CheckRequest{Urn: urn, State: inputs, Inputs: property.NewMap(empty)})
+	if err != nil || len(next.Failures) > 0 {
+		t.Fatalf("Check []: %v %v", err, next.Failures)
+	}
+	diff, err := s.Diff(p.DiffRequest{ID: id, Urn: urn, State: inputs, OldInputs: inputs, Inputs: next.Inputs})
+	if err != nil || !strings.Contains(diffKeys(diff), "grantTypes") {
+		t.Errorf("preview of grantTypes: [] shows %q (err %v), want the change", diffKeys(diff), err)
+	}
+	apply(t, empty)
+	if got := storedConnector(t, raw, id).GetGrantTypes(); len(got) != 0 {
+		t.Errorf("after grantTypes: [] Dex has %v, want none", got)
+	}
+	refreshed, err = s.Read(p.ReadRequest{ID: id, Urn: urn, Properties: state, Inputs: inputs})
+	if err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	assertNoChanges(t, s, c, refreshed, empty, "preview after grantTypes: []")
+
+	rawUpdate(t, raw, &api.UpdateConnectorReq{Id: id, NewGrantTypes: &api.GrantTypes{GrantTypes: []string{"implicit"}}})
+	imported, err := s.Read(p.ReadRequest{ID: id, Urn: urn})
+	if err != nil || imported.ID != id {
+		t.Fatalf("import: id=%q err=%v", imported.ID, err)
+	}
+	if got, _ := grantTypesOf(imported.Inputs); !slices.Equal(got, []string{"implicit"}) {
+		t.Errorf("imported inputs: grant types %v, want the list in Dex", got)
+	}
+}
+
+// Dex v2.45 has no connector grant types and drops them, so a set grantTypes
+// is refused at preview and never sent.
+func contractGrantTypesRefused(t *testing.T, d contractDex, c connectorContract) {
+	// Connecting first lets a fake Dex start serving before the test ends.
+	s, raw, id, urn := d.provider(t), d.raw(t), d.id(c.short()), testURN(c.token)
+	if d.grantTypes {
+		t.Skip("the server stores connector grant types (Dex v2.46)")
+	}
+	program := with(c.inputs(id), map[string]property.Value{"grantTypes": strs("authorization_code")})
+	checked, err := s.Check(p.CheckRequest{Urn: urn, Inputs: property.NewMap(program)})
+	if err != nil || len(checked.Failures) > 0 {
+		t.Fatalf("Check: %v %v", err, checked.Failures)
+	}
+	for _, dryRun := range []bool{true, false} {
+		_, err := s.Create(p.CreateRequest{Urn: urn, Properties: checked.Inputs, DryRun: dryRun})
+		if err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
+			t.Errorf("create, dryRun=%v: err = %v, want the version refusal", dryRun, err)
+		}
+	}
+	if got := storedConnector(t, raw, id); got != nil {
+		t.Errorf("the refused create wrote %v", got)
+	}
 }

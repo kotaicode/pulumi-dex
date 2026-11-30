@@ -15,6 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or changing it works. Duplicate entries fail at preview. On Dex v2.45, which would drop the field
   without an error, preview refuses it before anything is written. `getClient` returns
   `allowedConnectors`.
+- `grantTypes` on every connector resource (`Connector`, the typed connectors, `LdapConnector` and
+  `LocalConnector`; Dex v2.46 or later): the grant types a connector may be used for. Leaving it out
+  keeps whatever Dex has, as before; refresh shows a list set outside Pulumi as an output, and
+  import adopts it into the inputs. `grantTypes: []` removes a restriction. Removing a managed list
+  from the program fails at preview, so a restriction is never left behind unmanaged. Preview
+  rejects values Dex does not accept, listing the six it does, and duplicates. On Dex v2.45 preview
+  refuses the field before anything is written. `getConnector` returns `grantTypes`.
+
+### Changed
+- The README states the minimum Pulumi CLI: 3.89.0, the first release that sends the inputs a
+  resource was last applied with to every provider call. Older CLIs make the provider compare with
+  outputs, so a client secret that Dex generated, or a restriction set directly in Dex, would show up
+  as a change in every preview.
 
 ## [0.13.0] - 2026-11-28
 

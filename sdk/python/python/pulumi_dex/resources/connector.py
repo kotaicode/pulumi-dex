@@ -24,6 +24,7 @@ class ConnectorArgs:
                  connector_id: pulumi.Input[_builtins.str],
                  name: pulumi.Input[_builtins.str],
                  type: pulumi.Input[_builtins.str],
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  oidc_config: pulumi.Input[Optional['OIDCConfigArgs']] = None,
                  raw_config: pulumi.Input[Optional[_builtins.str]] = None):
         """
@@ -32,12 +33,15 @@ class ConnectorArgs:
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the connector.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] type: Type of connector (e.g., 'oidc', 'saml', 'ldap'). Must match a connector type supported by Dex.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input['OIDCConfigArgs'] oidc_config: OIDC-specific configuration. Use this for OIDC-based connectors.
         :param pulumi.Input[_builtins.str] raw_config: Raw JSON configuration for the connector. Use this for advanced configurations or connector types not directly supported. If provided, this takes precedence over OIDCConfig.
         """
         pulumi.set(__self__, "connector_id", connector_id)
         pulumi.set(__self__, "name", name)
         pulumi.set(__self__, "type", type)
+        if grant_types is not None:
+            pulumi.set(__self__, "grant_types", grant_types)
         if oidc_config is not None:
             pulumi.set(__self__, "oidc_config", oidc_config)
         if raw_config is not None:
@@ -80,6 +84,18 @@ class ConnectorArgs:
         pulumi.set(self, "type", value)
 
     @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
+
+    @grant_types.setter
+    def grant_types(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "grant_types", value)
+
+    @_builtins.property
     @pulumi.getter(name="oidcConfig")
     def oidc_config(self) -> pulumi.Input[Optional['OIDCConfigArgs']]:
         """
@@ -111,6 +127,7 @@ class Connector(pulumi.CustomResource):
                  resource_name: str,
                  opts: Optional[pulumi.ResourceOptions] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  oidc_config: pulumi.Input[Optional[Union['OIDCConfigArgs', 'OIDCConfigArgsDict', 'outputs.OIDCConfig']]] = None,
                  raw_config: pulumi.Input[Optional[_builtins.str]] = None,
@@ -122,6 +139,7 @@ class Connector(pulumi.CustomResource):
         :param str resource_name: The name of the resource.
         :param pulumi.ResourceOptions opts: Options for the resource.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the connector.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[Union['OIDCConfigArgs', 'OIDCConfigArgsDict', 'outputs.OIDCConfig']] oidc_config: OIDC-specific configuration. Use this for OIDC-based connectors.
         :param pulumi.Input[_builtins.str] raw_config: Raw JSON configuration for the connector. Use this for advanced configurations or connector types not directly supported. If provided, this takes precedence over OIDCConfig.
@@ -152,6 +170,7 @@ class Connector(pulumi.CustomResource):
                  resource_name: str,
                  opts: Optional[pulumi.ResourceOptions] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  oidc_config: pulumi.Input[Optional[Union['OIDCConfigArgs', 'OIDCConfigArgsDict', 'outputs.OIDCConfig']]] = None,
                  raw_config: pulumi.Input[Optional[_builtins.str]] = None,
@@ -168,6 +187,7 @@ class Connector(pulumi.CustomResource):
             if connector_id is None and not opts.urn:
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
+            __props__.__dict__["grant_types"] = grant_types
             if name is None and not opts.urn:
                 raise TypeError("Missing required property 'name'")
             __props__.__dict__["name"] = name
@@ -203,6 +223,7 @@ class Connector(pulumi.CustomResource):
         __props__ = ConnectorArgs.__new__(ConnectorArgs)
 
         __props__.__dict__["connector_id"] = None
+        __props__.__dict__["grant_types"] = None
         __props__.__dict__["name"] = None
         __props__.__dict__["oidc_config"] = None
         __props__.__dict__["raw_config"] = None
@@ -222,6 +243,14 @@ class Connector(pulumi.CustomResource):
         Unique identifier for the connector.
         """
         return pulumi.get(self, "connector_id")
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
 
     @_builtins.property
     @pulumi.getter

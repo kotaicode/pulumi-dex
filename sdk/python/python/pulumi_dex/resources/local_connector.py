@@ -21,13 +21,15 @@ class LocalConnectorArgs:
     def __init__(__self__, *,
                  connector_id: pulumi.Input[_builtins.str],
                  name: pulumi.Input[_builtins.str],
-                 enabled: pulumi.Input[Optional[_builtins.bool]] = None):
+                 enabled: pulumi.Input[Optional[_builtins.bool]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None):
         """
         The set of arguments for constructing a LocalConnector resource.
 
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the password login connector. 'local' is reserved for Dex's built-in password login when enablePasswordDB is true.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.bool] enabled: Deprecated: a local connector in Dex always offers password login. Only true is accepted; to turn password login off, remove the resource.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         """
         pulumi.set(__self__, "connector_id", connector_id)
         pulumi.set(__self__, "name", name)
@@ -36,6 +38,8 @@ class LocalConnectorArgs:
             pulumi.log.warn("""enabled is deprecated: enabled has no effect in Dex; remove the resource to turn password login off.""")
         if enabled is not None:
             pulumi.set(__self__, "enabled", enabled)
+        if grant_types is not None:
+            pulumi.set(__self__, "grant_types", grant_types)
 
     @_builtins.property
     @pulumi.getter(name="connectorId")
@@ -74,6 +78,18 @@ class LocalConnectorArgs:
     def enabled(self, value: pulumi.Input[Optional[_builtins.bool]]):
         pulumi.set(self, "enabled", value)
 
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
+
+    @grant_types.setter
+    def grant_types(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "grant_types", value)
+
 
 @pulumi.type_token("dex:resources:LocalConnector")
 class LocalConnector(pulumi.CustomResource):
@@ -83,6 +99,7 @@ class LocalConnector(pulumi.CustomResource):
                  opts: Optional[pulumi.ResourceOptions] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  enabled: pulumi.Input[Optional[_builtins.bool]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  __props__=None):
         """
@@ -92,6 +109,7 @@ class LocalConnector(pulumi.CustomResource):
         :param pulumi.ResourceOptions opts: Options for the resource.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the password login connector. 'local' is reserved for Dex's built-in password login when enablePasswordDB is true.
         :param pulumi.Input[_builtins.bool] enabled: Deprecated: a local connector in Dex always offers password login. Only true is accepted; to turn password login off, remove the resource.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         """
         ...
@@ -120,6 +138,7 @@ class LocalConnector(pulumi.CustomResource):
                  opts: Optional[pulumi.ResourceOptions] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  enabled: pulumi.Input[Optional[_builtins.bool]] = None,
+                 grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  __props__=None):
         opts = pulumi.ResourceOptions.merge(_utilities.get_resource_opts_defaults(), opts)
@@ -134,6 +153,7 @@ class LocalConnector(pulumi.CustomResource):
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
             __props__.__dict__["enabled"] = enabled
+            __props__.__dict__["grant_types"] = grant_types
             if name is None and not opts.urn:
                 raise TypeError("Missing required property 'name'")
             __props__.__dict__["name"] = name
@@ -163,6 +183,7 @@ class LocalConnector(pulumi.CustomResource):
 
         __props__.__dict__["connector_id"] = None
         __props__.__dict__["enabled"] = None
+        __props__.__dict__["grant_types"] = None
         __props__.__dict__["name"] = None
         return LocalConnector(resource_name, opts=opts, __props__=__props__)
 
@@ -188,6 +209,14 @@ class LocalConnector(pulumi.CustomResource):
         Deprecated: a local connector in Dex always offers password login. Only true is accepted; to turn password login off, remove the resource.
         """
         return pulumi.get(self, "enabled")
+
+    @_builtins.property
+    @pulumi.getter(name="grantTypes")
+    def grant_types(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        """
+        return pulumi.get(self, "grant_types")
 
     @_builtins.property
     @pulumi.getter

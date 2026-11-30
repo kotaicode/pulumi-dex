@@ -85,6 +85,29 @@ func decodeJSONNumber(data []byte, v *any) error {
 // List inputs that Dex treats as sets
 // ============================================================================
 
+// readListInput reports a list from Dex for the state and for the inputs, for
+// restrictions that an omitted input leaves alone. A list the program manages
+// (a prior input, even an empty one) is reported in both, in the prior order
+// when it holds the same entries. A list set only in Dex is an output on
+// refresh, so an omitted input never proposes a change; an import adopts it,
+// so the restriction shows up in the program.
+func readListInput(remote, prior []string, managed, refreshed bool) (state, inputs []string) {
+	switch {
+	case managed:
+		list := inPriorOrder(remote, prior)
+		if list == nil {
+			list = []string{}
+		}
+		return list, list
+	case len(remote) == 0:
+		return nil, nil
+	case refreshed:
+		return remote, nil
+	default:
+		return remote, remote
+	}
+}
+
 // inPriorOrder returns prior when it holds the same entries as remote, else
 // remote. For lists that Dex treats as sets.
 func inPriorOrder(remote, prior []string) []string {
