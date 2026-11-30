@@ -16,6 +16,8 @@ import (
 type Client struct {
 	pulumi.CustomResourceState
 
+	// IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+	AllowedConnectors pulumi.StringArrayOutput `pulumi:"allowedConnectors"`
 	// Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
 	ClientId pulumi.StringOutput `pulumi:"clientId"`
 	// Timestamp when the client was created (RFC3339 format).
@@ -100,6 +102,8 @@ func ClientExists(ctx *pulumi.Context,
 }
 
 type clientArgs struct {
+	// IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+	AllowedConnectors []string `pulumi:"allowedConnectors"`
 	// Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
 	ClientId string `pulumi:"clientId"`
 	// URL to a logo image for the OAuth2 client. Used in consent screens.
@@ -118,6 +122,8 @@ type clientArgs struct {
 
 // The set of arguments for constructing a Client resource.
 type ClientArgs struct {
+	// IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+	AllowedConnectors pulumi.StringArrayInput
 	// Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
 	ClientId pulumi.StringInput
 	// URL to a logo image for the OAuth2 client. Used in consent screens.
@@ -219,6 +225,11 @@ func (o ClientOutput) ToClientOutput() ClientOutput {
 
 func (o ClientOutput) ToClientOutputWithContext(ctx context.Context) ClientOutput {
 	return o
+}
+
+// IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+func (o ClientOutput) AllowedConnectors() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *Client) pulumi.StringArrayOutput { return v.AllowedConnectors }).(pulumi.StringArrayOutput)
 }
 
 // Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.

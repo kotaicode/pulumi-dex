@@ -35,6 +35,8 @@ type GetClientResult struct {
 	TrustedPeers []string `pulumi:"trustedPeers"`
 	Public       bool     `pulumi:"public"`
 	LogoUrl      string   `pulumi:"logoUrl"`
+
+	AllowedConnectors []string `pulumi:"allowedConnectors"`
 }
 
 func (f *GetClient) Annotate(a infer.Annotator) {
@@ -54,6 +56,8 @@ func (r *GetClientResult) Annotate(a infer.Annotator) {
 	a.Describe(&r.TrustedPeers, "Client IDs that may exchange tokens for this client.")
 	a.Describe(&r.Public, "Whether the client is public (cannot keep a secret).")
 	a.Describe(&r.LogoUrl, "Logo URL, or empty.")
+	a.Describe(&r.AllowedConnectors, "IDs of the connectors the client may use; empty means every connector. "+
+		"Always empty on Dex v2.45, which has no such restriction.")
 }
 
 func (f *GetClient) Invoke(ctx context.Context, req infer.FunctionRequest[GetClientArgs]) (infer.FunctionResponse[GetClientResult], error) {
@@ -78,6 +82,7 @@ func (f *GetClient) Invoke(ctx context.Context, req infer.FunctionRequest[GetCli
 	return infer.FunctionResponse[GetClientResult]{Output: GetClientResult{
 		ClientId: c.GetId(), Name: c.GetName(), Secret: c.GetSecret(), RedirectUris: c.GetRedirectUris(),
 		TrustedPeers: c.GetTrustedPeers(), Public: c.GetPublic(), LogoUrl: c.GetLogoUrl(),
+		AllowedConnectors: c.GetAllowedConnectors(),
 	}}, nil
 }
 

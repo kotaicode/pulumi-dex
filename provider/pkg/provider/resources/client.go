@@ -27,6 +27,8 @@ type ClientArgs struct {
 	TrustedPeers []string `pulumi:"trustedPeers,optional"`
 	Public       *bool    `pulumi:"public,optional"`
 	LogoUrl      *string  `pulumi:"logoUrl,optional"`
+
+	AllowedConnectors []string `pulumi:"allowedConnectors,optional"`
 }
 
 // ClientState defines the outputs/state for a dex.Client resource.
@@ -52,6 +54,10 @@ func (c *ClientArgs) Annotate(a infer.Annotator) {
 	a.Describe(&c.TrustedPeers, "List of trusted peer client IDs that can exchange tokens with this client.")
 	a.Describe(&c.Public, "If true, this client is a public client (e.g., mobile app) and does not require a client secret.")
 	a.Describe(&c.LogoUrl, "URL to a logo image for the OAuth2 client. Used in consent screens.")
+	a.Describe(&c.AllowedConnectors, "IDs of the connectors this client may log users in with (Dex v2.46 or later). "+
+		"An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. "+
+		"Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. "+
+		"Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.")
 }
 
 // Annotate provides schema metadata for ClientState.
@@ -77,12 +83,26 @@ func (c *Client) Check(ctx context.Context, req infer.CheckRequest) (infer.Check
 		failures = append(failures, p.CheckFailure{Property: "public",
 			Reason: "Dex cannot change public of an existing client. " + newClientGuidance})
 	}
+	if dup := duplicateEntries(req.NewInputs, "allowedConnectors"); len(dup) > 0 {
+		failures = append(failures, p.CheckFailure{Property: "allowedConnectors",
+			Reason: fmt.Sprintf("lists %s more than once; Dex only checks whether a connector is in the list", strings.Join(dup, ", "))})
+	}
+	// Only a list the program managed can be removed by the program; without
+	// old inputs, as after pulumi import, there is nothing to compare with.
+	if old, ok := req.OldInputs.GetOk("allowedConnectors"); ok && old.IsArray() && old.AsArray().Len() > 0 &&
+		cleared(req.NewInputs, "allowedConnectors") {
+		failures = append(failures, p.CheckFailure{Property: "allowedConnectors", Reason: cannotClear("allowedConnectors")})
+	}
 	return infer.CheckResponse[ClientArgs]{Inputs: args, Failures: failures}, nil
 }
 
 // Create creates a new OAuth2 client in Dex.
 func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]) (infer.CreateResponse[ClientState], error) {
 	args := req.Inputs
+	raw, _ := infer.GetRawRequest[p.CreateRequest](ctx)
+	if err := requireAllowedConnectors(ctx, req.DryRun, "create", args, raw.Properties); err != nil {
+		return infer.CreateResponse[ClientState]{}, err
+	}
 
 	// In preview/dry-run mode, skip actual Dex API calls and return expected state
 	// This check MUST be first, before any other operations or config checks
@@ -123,6 +143,8 @@ func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]
 		TrustedPeers: args.TrustedPeers,
 		Name:         args.Name,
 		LogoUrl:      provider.PtrOr(args.LogoUrl, ""),
+
+		AllowedConnectors: args.AllowedConnectors,
 	}
 	if args.Public != nil {
 		client.Public = *args.Public
@@ -154,6 +176,8 @@ func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]
 			TrustedPeers: args.TrustedPeers,
 			Public:       args.Public,
 			LogoUrl:      args.LogoUrl,
+
+			AllowedConnectors: args.AllowedConnectors,
 		},
 		CreatedAt: &now,
 	}
@@ -203,6 +227,10 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 	if logoUrl == nil && req.Inputs.LogoUrl != nil && *req.Inputs.LogoUrl == "" {
 		logoUrl = req.Inputs.LogoUrl
 	}
+	refreshed := req.Inputs.ClientId != ""
+	raw, _ := infer.GetRawRequest[p.ReadRequest](ctx)
+	allowedState, allowedInputs := readAllowedConnectors(client.AllowedConnectors, req.Inputs.AllowedConnectors,
+		listSet(raw.Inputs, "allowedConnectors", req.Inputs.AllowedConnectors), refreshed)
 
 	// Build the state from Dex response
 	state := ClientState{
@@ -214,6 +242,8 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 			TrustedPeers: client.TrustedPeers,
 			Public:       public,
 			LogoUrl:      logoUrl,
+
+			AllowedConnectors: allowedState,
 		},
 		// Note: Dex API doesn't expose createdAt, so we keep the existing value if present
 		CreatedAt: req.State.CreatedAt,
@@ -228,11 +258,13 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 		TrustedPeers: state.TrustedPeers,
 		Public:       state.Public,
 		LogoUrl:      state.LogoUrl,
+
+		AllowedConnectors: allowedInputs,
 	}
 	// A secret that Dex generated is state, not an input: on refresh, report it
 	// as an input only if the program set one, or the next preview would
 	// propose removing it. An import has no prior inputs and reads it in.
-	if req.Inputs.ClientId != "" && req.Inputs.Secret == nil {
+	if refreshed && req.Inputs.Secret == nil {
 		inputs.Secret = nil
 	}
 
@@ -250,13 +282,17 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 
 	// Runs before the dry-run return so that preview already shows the error. It
 	// needs no config or Dex access.
-	if cleared := clearedClientFields(oldState.ClientArgs, args); len(cleared) > 0 {
-		return infer.UpdateResponse[ClientState]{}, fmt.Errorf(
-			"dex update client %q: cannot clear %s: Dex's UpdateClient API ignores empty values, "+
-				"so Dex would keep the previous value while Pulumi records it as removed. "+
-				"Keep a non-empty value, or delete the client and create it again to remove it "+
-				"(this generates a new secret unless `secret` is set)",
-			oldState.ClientId, strings.Join(cleared, ", "))
+	raw, _ := infer.GetRawRequest[p.UpdateRequest](ctx)
+	manageAllowed := listSet(raw.Inputs, "allowedConnectors", args.AllowedConnectors)
+	cleared := clearedClientFields(oldState.ClientArgs, args)
+	// An empty list is sent as no list, so Dex would keep a restriction that
+	// refresh reported, even one set outside the program.
+	if manageAllowed && len(args.AllowedConnectors) == 0 && len(oldState.AllowedConnectors) > 0 {
+		cleared = append(cleared, "allowedConnectors")
+	}
+	if len(cleared) > 0 {
+		return infer.UpdateResponse[ClientState]{}, fmt.Errorf("dex update client %q: %s",
+			oldState.ClientId, cannotClear(strings.Join(cleared, ", ")))
 	}
 
 	// Also before the dry-run return: Dex's UpdateClient has no secret field, so
@@ -268,6 +304,14 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 			"dex update client %q: Dex cannot change the secret of an existing client. %s",
 			oldState.ClientId, newClientGuidance)
 	}
+	if err := requireAllowedConnectors(ctx, req.DryRun, "update", args, raw.Inputs); err != nil {
+		return infer.UpdateResponse[ClientState]{}, err
+	}
+	// Without the input, the update leaves Dex's list as it is.
+	allowed := args.AllowedConnectors
+	if !manageAllowed {
+		allowed = oldState.AllowedConnectors
+	}
 
 	// In preview/dry-run mode, skip actual Dex API calls and return expected state
 	// This check MUST come before any config checks or Dex calls
@@ -275,6 +319,7 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 		state := ClientState{
 			ClientArgs: args,
 		}
+		state.AllowedConnectors = allowed
 		return infer.UpdateResponse[ClientState]{
 			Output: state,
 		}, nil
@@ -298,6 +343,8 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 		RedirectUris: args.RedirectUris,
 		TrustedPeers: args.TrustedPeers,
 		LogoUrl:      provider.PtrOr(args.LogoUrl, ""),
+
+		AllowedConnectors: args.AllowedConnectors,
 	}
 
 	// Call Dex UpdateClient
@@ -323,6 +370,8 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 			TrustedPeers: args.TrustedPeers,
 			Public:       args.Public,
 			LogoUrl:      args.LogoUrl,
+
+			AllowedConnectors: allowed,
 		},
 		CreatedAt: oldState.CreatedAt, // Preserve createdAt
 	}
@@ -429,7 +478,8 @@ func clientAbsent(ctx context.Context, cfg provider.DexConfig, id string, getErr
 // Dex's UpdateClient applies name and logoUrl only when non-empty, and
 // redirectUris and trustedPeers only when non-empty (an empty list arrives as nil
 // on the wire), so these removals never take effect (Dex v2.46.1,
-// server/apiserver/clients.go).
+// server/apiserver/clients.go). allowedConnectors behaves the same; Update and
+// Check judge it, because an omitted list is not a removal.
 func clearedClientFields(old, desired ClientArgs) []string {
 	var cleared []string
 	if old.Name != "" && desired.Name == "" {
@@ -445,6 +495,54 @@ func clearedClientFields(old, desired ClientArgs) []string {
 		cleared = append(cleared, "trustedPeers")
 	}
 	return cleared
+}
+
+// cannotClear explains why fields that Dex's UpdateClient ignores when empty
+// cannot be cleared.
+func cannotClear(fields string) string {
+	return "cannot clear " + fields + ": Dex's UpdateClient API ignores empty values, " +
+		"so Dex would keep the previous value while Pulumi records it as removed. " +
+		"Keep a non-empty value, or delete the client and create it again to remove it " +
+		"(this generates a new secret unless `secret` is set)"
+}
+
+// requireAllowedConnectors refuses allowedConnectors on a Dex that would drop
+// it. In a preview whose provider configuration is not known yet, the check
+// waits for the create or update itself.
+func requireAllowedConnectors(ctx context.Context, dryRun bool, op string, args ClientArgs, rawInputs property.Map) error {
+	if !listSet(rawInputs, "allowedConnectors", args.AllowedConnectors) {
+		return nil
+	}
+	cfg := infer.GetConfig[provider.DexConfig](ctx)
+	if dryRun && cfg.Server == nil {
+		return nil
+	}
+	if err := cfg.Require(provider.ClientAllowedConnectors); err != nil {
+		return provider.WrapError(op, "client", args.ClientId, err)
+	}
+	return nil
+}
+
+// readAllowedConnectors reports Dex's list for the state and for the inputs.
+// A list the program manages (a prior input, even an empty one) is reported
+// in both, in the prior order when it holds the same entries. A list set only
+// in Dex is an output on refresh, so an omitted input never proposes a change;
+// an import adopts it, so the restriction shows up in the program.
+func readAllowedConnectors(remote, prior []string, managed, refreshed bool) (state, inputs []string) {
+	switch {
+	case managed:
+		list := inPriorOrder(remote, prior)
+		if list == nil {
+			list = []string{}
+		}
+		return list, list
+	case len(remote) == 0:
+		return nil, nil
+	case refreshed:
+		return remote, nil
+	default:
+		return remote, remote
+	}
 }
 
 // newClientGuidance is how to get a different secret or public flag, which

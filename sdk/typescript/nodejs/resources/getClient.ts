@@ -23,6 +23,10 @@ export interface GetClientArgs {
 
 export interface GetClientResult {
     /**
+     * IDs of the connectors the client may use; empty means every connector. Always empty on Dex v2.45, which has no such restriction.
+     */
+    readonly allowedConnectors: string[];
+    /**
      * The client ID.
      */
     readonly clientId: string;

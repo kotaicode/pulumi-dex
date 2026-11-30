@@ -23,7 +23,10 @@ __all__ = [
 
 @pulumi.output_type
 class GetClientResult:
-    def __init__(__self__, client_id=None, logo_url=None, name=None, public=None, redirect_uris=None, secret=None, trusted_peers=None):
+    def __init__(__self__, allowed_connectors=None, client_id=None, logo_url=None, name=None, public=None, redirect_uris=None, secret=None, trusted_peers=None):
+        if allowed_connectors and not isinstance(allowed_connectors, list):
+            raise TypeError("Expected argument 'allowed_connectors' to be a list")
+        pulumi.set(__self__, "allowed_connectors", allowed_connectors)
         if client_id and not isinstance(client_id, str):
             raise TypeError("Expected argument 'client_id' to be a str")
         pulumi.set(__self__, "client_id", client_id)
@@ -45,6 +48,14 @@ class GetClientResult:
         if trusted_peers and not isinstance(trusted_peers, list):
             raise TypeError("Expected argument 'trusted_peers' to be a list")
         pulumi.set(__self__, "trusted_peers", trusted_peers)
+
+    @_builtins.property
+    @pulumi.getter(name="allowedConnectors")
+    def allowed_connectors(self) -> Sequence[_builtins.str]:
+        """
+        IDs of the connectors the client may use; empty means every connector. Always empty on Dex v2.45, which has no such restriction.
+        """
+        return pulumi.get(self, "allowed_connectors")
 
     @_builtins.property
     @pulumi.getter(name="clientId")
@@ -109,6 +120,7 @@ class AwaitableGetClientResult(GetClientResult):
         if False:
             yield self
         return GetClientResult(
+            allowed_connectors=self.allowed_connectors,
             client_id=self.client_id,
             logo_url=self.logo_url,
             name=self.name,
@@ -131,6 +143,7 @@ def get_client(id: Optional[_builtins.str] = None,
     __ret__ = pulumi.runtime.invoke('dex:resources:getClient', __args__, opts=opts, typ=GetClientResult).value
 
     return AwaitableGetClientResult(
+        allowed_connectors=pulumi.get(__ret__, 'allowed_connectors'),
         client_id=pulumi.get(__ret__, 'client_id'),
         logo_url=pulumi.get(__ret__, 'logo_url'),
         name=pulumi.get(__ret__, 'name'),
@@ -150,6 +163,7 @@ def get_client_output(id: pulumi.Input[Optional[_builtins.str]] = None,
     opts = pulumi.InvokeOutputOptions.merge(_utilities.get_invoke_opts_defaults(), opts)
     __ret__ = pulumi.runtime.invoke_output('dex:resources:getClient', __args__, opts=opts, typ=GetClientResult)
     return __ret__.apply(lambda __response__: GetClientResult(
+        allowed_connectors=pulumi.get(__response__, 'allowed_connectors'),
         client_id=pulumi.get(__response__, 'client_id'),
         logo_url=pulumi.get(__response__, 'logo_url'),
         name=pulumi.get(__response__, 'name'),
