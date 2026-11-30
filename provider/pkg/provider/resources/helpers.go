@@ -4,7 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
+	"slices"
+
+	"github.com/pulumi/pulumi/sdk/v3/go/property"
 )
 
 // ============================================================================
@@ -75,4 +79,53 @@ func decodeJSONNumber(data []byte, v *any) error {
 		return errors.New("trailing data after JSON value")
 	}
 	return nil
+}
+
+// ============================================================================
+// List inputs that Dex treats as sets
+// ============================================================================
+
+// inPriorOrder returns prior when it holds the same entries as remote, else
+// remote. For lists that Dex treats as sets.
+func inPriorOrder(remote, prior []string) []string {
+	if len(remote) == len(prior) && slices.Equal(slices.Sorted(slices.Values(remote)), slices.Sorted(slices.Values(prior))) {
+		return prior
+	}
+	return remote
+}
+
+// listSet reports whether inputs set a list input, even to an empty list,
+// which infer decodes as nil; only the raw inputs show the difference from an
+// omitted input. Without raw inputs, as in direct calls, a non-empty typed
+// list counts.
+func listSet(raw property.Map, key string, typed []string) bool {
+	if typed != nil {
+		return true
+	}
+	v, ok := raw.GetOk(key)
+	return ok && !v.IsNull()
+}
+
+// duplicateEntries returns the known string entries that key lists more than
+// once, quoted, in order of first repetition.
+func duplicateEntries(inputs property.Map, key string) []string {
+	v, ok := inputs.GetOk(key)
+	if !ok || !v.IsArray() {
+		return nil
+	}
+	seen := map[string]bool{}
+	var dup []string
+	for _, e := range v.AsArray().All() {
+		if !e.IsString() {
+			continue
+		}
+		s := e.AsString()
+		if seen[s] {
+			if q := fmt.Sprintf("%q", s); !slices.Contains(dup, q) {
+				dup = append(dup, q)
+			}
+		}
+		seen[s] = true
+	}
+	return dup
 }

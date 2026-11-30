@@ -22,6 +22,7 @@ class ClientArgs:
                  client_id: pulumi.Input[_builtins.str],
                  name: pulumi.Input[_builtins.str],
                  redirect_uris: pulumi.Input[Sequence[pulumi.Input[_builtins.str]]],
+                 allowed_connectors: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  logo_url: pulumi.Input[Optional[_builtins.str]] = None,
                  public: pulumi.Input[Optional[_builtins.bool]] = None,
                  secret: pulumi.Input[Optional[_builtins.str]] = None,
@@ -32,6 +33,7 @@ class ClientArgs:
         :param pulumi.Input[_builtins.str] client_id: Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the OAuth2 client.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] redirect_uris: List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] allowed_connectors: IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
         :param pulumi.Input[_builtins.str] logo_url: URL to a logo image for the OAuth2 client. Used in consent screens.
         :param pulumi.Input[_builtins.bool] public: If true, this client is a public client (e.g., mobile app) and does not require a client secret.
         :param pulumi.Input[_builtins.str] secret: Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
@@ -40,6 +42,8 @@ class ClientArgs:
         pulumi.set(__self__, "client_id", client_id)
         pulumi.set(__self__, "name", name)
         pulumi.set(__self__, "redirect_uris", redirect_uris)
+        if allowed_connectors is not None:
+            pulumi.set(__self__, "allowed_connectors", allowed_connectors)
         if logo_url is not None:
             pulumi.set(__self__, "logo_url", logo_url)
         if public is not None:
@@ -84,6 +88,18 @@ class ClientArgs:
     @redirect_uris.setter
     def redirect_uris(self, value: pulumi.Input[Sequence[pulumi.Input[_builtins.str]]]):
         pulumi.set(self, "redirect_uris", value)
+
+    @_builtins.property
+    @pulumi.getter(name="allowedConnectors")
+    def allowed_connectors(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+        """
+        return pulumi.get(self, "allowed_connectors")
+
+    @allowed_connectors.setter
+    def allowed_connectors(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "allowed_connectors", value)
 
     @_builtins.property
     @pulumi.getter(name="logoUrl")
@@ -140,6 +156,7 @@ class Client(pulumi.CustomResource):
     def __init__(__self__,
                  resource_name: str,
                  opts: Optional[pulumi.ResourceOptions] = None,
+                 allowed_connectors: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  logo_url: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
@@ -153,6 +170,7 @@ class Client(pulumi.CustomResource):
 
         :param str resource_name: The name of the resource.
         :param pulumi.ResourceOptions opts: Options for the resource.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] allowed_connectors: IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
         :param pulumi.Input[_builtins.str] client_id: Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
         :param pulumi.Input[_builtins.str] logo_url: URL to a logo image for the OAuth2 client. Used in consent screens.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the OAuth2 client.
@@ -185,6 +203,7 @@ class Client(pulumi.CustomResource):
     def _internal_init(__self__,
                  resource_name: str,
                  opts: Optional[pulumi.ResourceOptions] = None,
+                 allowed_connectors: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  logo_url: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
@@ -201,6 +220,7 @@ class Client(pulumi.CustomResource):
                 raise TypeError('__props__ is only valid when passed in combination with a valid opts.id to get an existing resource')
             __props__ = ClientArgs.__new__(ClientArgs)
 
+            __props__.__dict__["allowed_connectors"] = allowed_connectors
             if client_id is None and not opts.urn:
                 raise TypeError("Missing required property 'client_id'")
             __props__.__dict__["client_id"] = client_id
@@ -241,6 +261,7 @@ class Client(pulumi.CustomResource):
 
         __props__ = ClientArgs.__new__(ClientArgs)
 
+        __props__.__dict__["allowed_connectors"] = None
         __props__.__dict__["client_id"] = None
         __props__.__dict__["created_at"] = None
         __props__.__dict__["logo_url"] = None
@@ -256,6 +277,14 @@ class Client(pulumi.CustomResource):
             opts: Optional[pulumi.ResourceOptions] = None) -> pulumi.Output[bool]:
         __props__: dict = {}
         return pulumi.runtime.exists_resource(None, 'dex:resources:Client', id, __props__, opts or pulumi.ResourceOptions())
+
+    @_builtins.property
+    @pulumi.getter(name="allowedConnectors")
+    def allowed_connectors(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+        """
+        return pulumi.get(self, "allowed_connectors")
 
     @_builtins.property
     @pulumi.getter(name="clientId")

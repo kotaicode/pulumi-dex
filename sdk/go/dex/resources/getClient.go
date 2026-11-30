@@ -28,6 +28,8 @@ type LookupClientArgs struct {
 }
 
 type LookupClientResult struct {
+	// IDs of the connectors the client may use; empty means every connector. Always empty on Dex v2.45, which has no such restriction.
+	AllowedConnectors []string `pulumi:"allowedConnectors"`
 	// The client ID.
 	ClientId string `pulumi:"clientId"`
 	// Logo URL, or empty.
@@ -70,6 +72,11 @@ func (o LookupClientResultOutput) ToLookupClientResultOutput() LookupClientResul
 
 func (o LookupClientResultOutput) ToLookupClientResultOutputWithContext(ctx context.Context) LookupClientResultOutput {
 	return o
+}
+
+// IDs of the connectors the client may use; empty means every connector. Always empty on Dex v2.45, which has no such restriction.
+func (o LookupClientResultOutput) AllowedConnectors() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v LookupClientResult) []string { return v.AllowedConnectors }).(pulumi.StringArrayOutput)
 }
 
 // The client ID.

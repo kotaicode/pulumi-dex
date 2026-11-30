@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `allowedConnectors` on `Client` (Dex v2.46 or later): the connectors a client may log users in
+  with. Leaving it out keeps whatever Dex has, so a restriction set outside Pulumi stays and refresh
+  shows it as an output; import adopts it into the inputs. Dex's API cannot remove a restriction, so
+  preview refuses emptying or removing a list the program manages, as for `trustedPeers`; narrowing
+  or changing it works. Duplicate entries fail at preview. On Dex v2.45, which would drop the field
+  without an error, preview refuses it before anything is written. `getClient` returns
+  `allowedConnectors`.
+
 ## [0.13.0] - 2026-11-28
 
 ### Added

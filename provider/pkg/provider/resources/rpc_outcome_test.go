@@ -80,6 +80,11 @@ func (f *fakeDex) GetVersion(context.Context, *api.VersionReq) (*api.VersionResp
 // not know the groups fields and drops them without an error.
 func (f *fakeDex) groupsSupported() bool { return f.version == nil || f.version.Api >= 4 }
 
+// accessSupported mirrors the access restrictions added in Dex v2.46: an older
+// server does not know a client's allowed_connectors or a connector's grant
+// types and drops them without an error.
+func (f *fakeDex) accessSupported() bool { return f.version == nil || f.version.Api >= 4 }
+
 // fakeNormalizeGroups sorts and de-duplicates like Dex v2.46.1.
 func fakeNormalizeGroups(groups []string) ([]string, error) {
 	if slices.Contains(groups, "") {
@@ -216,6 +221,9 @@ func (f *fakeDex) CreateClient(_ context.Context, req *api.CreateClientReq) (*ap
 		RedirectUris: append([]string(nil), c.GetRedirectUris()...),
 		TrustedPeers: append([]string(nil), c.GetTrustedPeers()...),
 	}
+	if f.accessSupported() {
+		f.clients[c.GetId()].AllowedConnectors = append([]string(nil), c.GetAllowedConnectors()...)
+	}
 	if f.createErr != nil {
 		return nil, f.createErr
 	}
@@ -231,12 +239,16 @@ func (f *fakeDex) UpdateClient(_ context.Context, req *api.UpdateClientReq) (*ap
 		return &api.UpdateClientResp{NotFound: true}, nil
 	}
 	// Same fields and conditions as Dex v2.46.1's UpdateClient: secret and
-	// public cannot change, and empty name or logo URL leave the old value.
+	// public cannot change, empty name or logo URL leave the old value, and an
+	// empty list arrives as nil and leaves the old list.
 	if req.RedirectUris != nil {
 		c.RedirectUris = req.RedirectUris
 	}
 	if req.TrustedPeers != nil {
 		c.TrustedPeers = req.TrustedPeers
+	}
+	if req.AllowedConnectors != nil && f.accessSupported() {
+		c.AllowedConnectors = req.AllowedConnectors
 	}
 	if req.Name != "" {
 		c.Name = req.Name

@@ -45,6 +45,10 @@ export class Client extends pulumi.CustomResource {
     }
 
     /**
+     * IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+     */
+    declare public readonly allowedConnectors: pulumi.Output<string[] | undefined>;
+    /**
      * Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
      */
     declare public readonly clientId: pulumi.Output<string>;
@@ -97,6 +101,7 @@ export class Client extends pulumi.CustomResource {
             if (args?.redirectUris === undefined && !opts.urn) {
                 throw new Error("Missing required property 'redirectUris'");
             }
+            resourceInputs["allowedConnectors"] = args?.allowedConnectors;
             resourceInputs["clientId"] = args?.clientId;
             resourceInputs["logoUrl"] = args?.logoUrl;
             resourceInputs["name"] = args?.name;
@@ -106,6 +111,7 @@ export class Client extends pulumi.CustomResource {
             resourceInputs["trustedPeers"] = args?.trustedPeers;
             resourceInputs["createdAt"] = undefined /*out*/;
         } else {
+            resourceInputs["allowedConnectors"] = undefined /*out*/;
             resourceInputs["clientId"] = undefined /*out*/;
             resourceInputs["createdAt"] = undefined /*out*/;
             resourceInputs["logoUrl"] = undefined /*out*/;
@@ -128,6 +134,10 @@ export class Client extends pulumi.CustomResource {
  * The set of arguments for constructing a Client resource.
  */
 export interface ClientArgs {
+    /**
+     * IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+     */
+    allowedConnectors?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**
      * Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
      */
