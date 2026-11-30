@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-01
+
 ### Added
 - `allowedConnectors` on `Client` (Dex v2.46 or later): the connectors a client may log users in
   with. Leaving it out keeps whatever Dex has, so a restriction set outside Pulumi stays and refresh
