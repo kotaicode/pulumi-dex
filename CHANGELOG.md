@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the program fails at preview, so a restriction is never left behind unmanaged. Preview
   rejects values Dex does not accept, listing the six it does, and duplicates. On Dex v2.45 preview
   refuses the field before anything is written. `getConnector` returns `grantTypes`.
+- README section "Restricting Access": how Dex's server-wide grant types, connector `grantTypes` and
+  client `allowedConnectors` combine, what leaving a field out, a list, `[]` and removing it do for
+  each, and why connector IDs should come from resource outputs.
 
 ### Changed
 - The README states the minimum Pulumi CLI: 3.89.0, the first release that sends the inputs a

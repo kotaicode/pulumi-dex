@@ -96,7 +96,7 @@ The provider reads no environment variables. To take connection settings from th
 | 0.13.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP |
 | 0.12.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest) |
 
-Every resource, including `LdapConnector`, works on both lines unless noted here: `LocalUser.groups` needs Dex v2.46 (Dex v2.45 would drop the groups silently, so the provider refuses them there), and so does `LdapConnector` with more than one `userSearch.usernameAttributes` entry (Dex v2.45 would store the list and then fail every login). When it connects, the provider asks Dex for its version (Dex v2.45 reports API version 3, v2.46 API version 4). A feature that needs a newer Dex is refused with a message naming the required version; if the version cannot be determined, such features are refused too, with the underlying error. For a Dex outside the supported lines, the provider prints a warning, and existing resources keep working. CI runs a lifecycle suite (create, refresh, preview without changes, update, delete) against a real Dex of each line; to run it locally against your own Dex, see `provider/pkg/provider/resources/live_dex_test.go`.
+Every resource, including `LdapConnector`, works on both lines unless noted here: `LocalUser.groups` needs Dex v2.46 (Dex v2.45 would drop the groups silently, so the provider refuses them there), and so does `LdapConnector` with more than one `userSearch.usernameAttributes` entry (Dex v2.45 would store the list and then fail every login). `Client.allowedConnectors` and `grantTypes` on connectors need Dex v2.46 too; see [Restricting Access](#restricting-access). When it connects, the provider asks Dex for its version (Dex v2.45 reports API version 3, v2.46 API version 4). A feature that needs a newer Dex is refused with a message naming the required version; if the version cannot be determined, such features are refused too, with the underlying error. For a Dex outside the supported lines, the provider prints a warning, and existing resources keep working. CI runs a lifecycle suite (create, refresh, preview without changes, update, delete) against a real Dex of each line; to run it locally against your own Dex, see `provider/pkg/provider/resources/live_dex_test.go`.
 
 The provider needs **Pulumi CLI 3.89.0 or later**. A preview compares the program with the inputs the provider last applied, not with the outputs read from Dex. The Pulumi engine sends those old inputs to Diff and Update since 3.74.0 ([pulumi/pulumi#13139](https://github.com/pulumi/pulumi/pull/13139)) and to Delete since 3.89.0 ([pulumi/pulumi#14051](https://github.com/pulumi/pulumi/pull/14051)); the provider framework uses them only when the engine announces both. With an older CLI, it compares with the outputs instead, so every output without a matching input shows up as a change in every preview: a client secret that Dex generated, and an `allowedConnectors` or `grantTypes` list set directly in Dex while the program leaves the field out. Tested with Pulumi CLI 3.278.0.
 
@@ -360,9 +360,55 @@ const githubConnector = new dex.Connector("github", {
 }, { provider });
 ```
 
+## Restricting Access
+
+Dex v2.46 can restrict which connectors a client may use and which grant types a connector may be used for. Three settings decide whether a login works, and each one is checked separately:
+
+1. **Dex's server-wide `oauth2.grantTypes`** (in Dex's configuration file, not managed by this provider) decides which grant types exist at all. Allowing a grant type on a connector does not enable it.
+2. **`grantTypes` on a connector** decides which of those grant types may use the connector. Every connector resource has it: `Connector`, the typed connectors, `LdapConnector` and `LocalConnector`.
+3. **`allowedConnectors` on a client** decides which connectors the client may use.
+
+Dex enforces both lists on every token request, including refresh, in the authorization flow, and on the login page, which lists only the connectors a client may use and that allow the requested grant type. A token request that the lists exclude fails with "Connector not allowed for this client." or "Requested connector does not support this grant type." A connector that does not allow `refresh_token` gets no refresh tokens, even when `offline_access` is requested.
+
+```typescript
+const ldap = new dex.LdapConnector("ldap", {
+    // ... as in the LDAP example above
+    grantTypes: ["authorization_code", "refresh_token"], // no password grant through this connector
+}, { provider });
+
+const portal = new dex.Client("portal", {
+    clientId: "portal",
+    name: "Portal",
+    redirectUris: ["https://portal.example.com/callback"],
+    allowedConnectors: [ldap.connectorId], // an output: Pulumi creates the connector first
+}, { provider });
+```
+
+What each form of the input does:
+
+| In the program | `grantTypes` (connector) | `allowedConnectors` (client) |
+| --- | --- | --- |
+| Left out | Pulumi leaves whatever Dex has. A restriction set outside Pulumi stays; refresh shows it as an output, import adopts it into the inputs. | Same. |
+| A list | Dex allows only these. Changing the list changes Dex. | Same; the list can be narrowed or changed. |
+| `[]` | Removes the restriction: every grant type is allowed. The preview shows the change. | Allowed only while there is no restriction. Over an existing one, preview fails: Dex's API cannot remove it. |
+| Removed after it was set | Preview fails, so that the restriction is not left behind unmanaged. Set `[]` to remove it, or keep the list. | Preview fails: Dex's API cannot remove a restriction. To lift it, delete the client and create it again (this generates a new secret unless `secret` is set). |
+
+Lists are sets: Dex only checks whether an entry is in the list, so a different order is no change, and duplicates fail at preview. Connector `grantTypes` accepts exactly the values Dex accepts: `authorization_code`, `refresh_token`, `implicit`, `password`, `urn:ietf:params:oauth:grant-type:device_code` and `urn:ietf:params:oauth:grant-type:token-exchange`; preview rejects others.
+
+Dex does not check that the IDs in `allowedConnectors` exist, and a typo silently locks the client out of that connector. Pass the `connectorId` outputs of connector resources instead of strings: Pulumi then creates the connectors before the client, and an ID cannot drift from the connector it names. Connectors defined in Dex's configuration file have no resource; name them by their ID, for example `local` for the built-in password login. Like Dex, the provider does not check that a named connector exists.
+
+CI logs in through Dex v2.46.1 to prove both restrictions: with the password grant and refresh for both, and through the authorization endpoint and the login page for `allowedConnectors`. The device-code and token-exchange grants go through the same Dex check but are not tested in CI.
+
+| Setting | Dex v2.45 | Dex v2.46 |
+| --- | --- | --- |
+| `Client.allowedConnectors`, `getClient` result | Refused at preview; `getClient` returns none | Supported |
+| `grantTypes` on connectors, `getConnector` result | Refused at preview; `getConnector` returns none | Supported |
+
+Dex v2.45 does not know these settings and would accept and drop them without an error, so the provider refuses them there before writing anything. Programs that leave them out work on both lines as before.
+
 ## Looking Up Dex Objects
 
-Three functions read one object from Dex without managing it: `getClient({ id })`, `getConnector({ id })` (the generic shape: type, name and the configuration as raw JSON) and `getLocalUser({ email })`. They never write to Dex and never take over an object. If the object does not exist, they fail with an error naming the ID; other failures, such as a refused or lost connection, are reported as such.
+Three functions read one object from Dex without managing it: `getClient({ id })`, `getConnector({ id })` (the generic shape: type, name, the configuration as raw JSON and `grantTypes`) and `getLocalUser({ email })`. `getClient` also returns `allowedConnectors`. They never write to Dex and never take over an object. If the object does not exist, they fail with an error naming the ID; other failures, such as a refused or lost connection, are reported as such.
 
 ```typescript
 const web = dex.resources.getClientOutput({ id: "my-web-app" }, { provider });
@@ -432,6 +478,7 @@ Manages an OAuth2 client in Dex.
 - `trustedPeers` (string[], optional) - Trusted peer client IDs
 - `public` (boolean, optional) - Public (non-confidential) client
 - `logoUrl` (string, optional) - Logo image URL
+- `allowedConnectors` (string[], optional) - Connectors the client may use; needs Dex v2.46. Left out, Dex's setting stays as it is. Once set, it can be changed but not emptied or removed. See [Restricting Access](#restricting-access)
 
 **Note:** Dex's API cannot clear `logoUrl`, `trustedPeers`, `redirectUris` or `name`; it ignores empty values. An update that would remove one of them fails in preview instead of reporting a change that Dex never applies. To remove such a value, delete the client and create it again; this generates a new secret unless `secret` is set.
 
@@ -449,6 +496,9 @@ Manages an OAuth2 client in Dex.
 - `clientId` - The client ID
 - `secret` - The client secret (Pulumi secret)
 - `createdAt` - Creation timestamp
+- `allowedConnectors` - The client's connector restriction in Dex, also when the program leaves it out
+
+Every connector resource below also takes `grantTypes` (string[], optional): the grant types the connector may be used for; needs Dex v2.46. Left out, Dex's setting stays as it is and refresh reports it as an output; `[]` removes a restriction. See [Restricting Access](#restricting-access).
 
 ### `dex.Connector`
 
