@@ -23,10 +23,13 @@ __all__ = [
 
 @pulumi.output_type
 class GetClientResult:
-    def __init__(__self__, allowed_connectors=None, client_id=None, logo_url=None, name=None, post_logout_redirect_uris=None, public=None, redirect_uris=None, refresh_token_lifetime=None, secret=None, trusted_peers=None):
+    def __init__(__self__, allowed_connectors=None, backchannel_logout_uri=None, client_id=None, logo_url=None, name=None, post_logout_redirect_uris=None, public=None, redirect_uris=None, refresh_token_lifetime=None, secret=None, trusted_peers=None):
         if allowed_connectors and not isinstance(allowed_connectors, list):
             raise TypeError("Expected argument 'allowed_connectors' to be a list")
         pulumi.set(__self__, "allowed_connectors", allowed_connectors)
+        if backchannel_logout_uri and not isinstance(backchannel_logout_uri, str):
+            raise TypeError("Expected argument 'backchannel_logout_uri' to be a str")
+        pulumi.set(__self__, "backchannel_logout_uri", backchannel_logout_uri)
         if client_id and not isinstance(client_id, str):
             raise TypeError("Expected argument 'client_id' to be a str")
         pulumi.set(__self__, "client_id", client_id)
@@ -62,6 +65,14 @@ class GetClientResult:
         IDs of the connectors the client may use; empty means every connector. Always empty on Dex v2.45, which has no such restriction.
         """
         return pulumi.get(self, "allowed_connectors")
+
+    @_builtins.property
+    @pulumi.getter(name="backchannelLogoutUri")
+    def backchannel_logout_uri(self) -> _builtins.str:
+        """
+        URI Dex posts logout tokens to, or empty. Always empty on Dex v2.45.
+        """
+        return pulumi.get(self, "backchannel_logout_uri")
 
     @_builtins.property
     @pulumi.getter(name="clientId")
@@ -143,6 +154,7 @@ class AwaitableGetClientResult(GetClientResult):
             yield self
         return GetClientResult(
             allowed_connectors=self.allowed_connectors,
+            backchannel_logout_uri=self.backchannel_logout_uri,
             client_id=self.client_id,
             logo_url=self.logo_url,
             name=self.name,
@@ -168,6 +180,7 @@ def get_client(id: Optional[_builtins.str] = None,
 
     return AwaitableGetClientResult(
         allowed_connectors=pulumi.get(__ret__, 'allowed_connectors'),
+        backchannel_logout_uri=pulumi.get(__ret__, 'backchannel_logout_uri'),
         client_id=pulumi.get(__ret__, 'client_id'),
         logo_url=pulumi.get(__ret__, 'logo_url'),
         name=pulumi.get(__ret__, 'name'),
@@ -190,6 +203,7 @@ def get_client_output(id: pulumi.Input[Optional[_builtins.str]] = None,
     __ret__ = pulumi.runtime.invoke_output('dex:resources:getClient', __args__, opts=opts, typ=GetClientResult)
     return __ret__.apply(lambda __response__: GetClientResult(
         allowed_connectors=pulumi.get(__response__, 'allowed_connectors'),
+        backchannel_logout_uri=pulumi.get(__response__, 'backchannel_logout_uri'),
         client_id=pulumi.get(__response__, 'client_id'),
         logo_url=pulumi.get(__response__, 'logo_url'),
         name=pulumi.get(__response__, 'name'),

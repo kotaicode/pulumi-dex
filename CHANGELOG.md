@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   can be changed but not emptied, because Dex's API cannot empty it. Preview rejects other lifetime
   values, URIs that are not absolute http or https URLs, and duplicates. On Dex v2.45, preview
   refuses both fields before anything is written. `getClient` returns both.
+- `backchannelLogoutUri` on `Client` (Dex v2.46 or later, with sessions enabled in Dex): where Dex
+  posts a logout token when a browser session the client takes part in ends through logout.
+  `backchannelLogoutUri: ""` removes the URI from Dex. Leaving it out keeps whatever Dex has; refresh
+  shows it as an output and import adopts it. Removing a managed URI from the program fails at
+  preview and points to `""`. Preview rejects values that are not absolute http or https URLs. On
+  Dex v2.45 preview refuses the field before anything is written. `getClient` returns it.
 
 ## [0.14.0] - 2026-12-01
 

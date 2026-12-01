@@ -27,6 +27,10 @@ export interface GetClientResult {
      */
     readonly allowedConnectors: string[];
     /**
+     * URI Dex posts logout tokens to, or empty. Always empty on Dex v2.45.
+     */
+    readonly backchannelLogoutUri: string;
+    /**
      * The client ID.
      */
     readonly clientId: string;

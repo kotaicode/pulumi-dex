@@ -51,6 +51,9 @@ func stringOf(m property.Map, key string) string {
 	return v.AsString()
 }
 
+// sessionFieldKeys are the client inputs for sessions and logout.
+var sessionFieldKeys = []string{"refreshTokenLifetime", "postLogoutRedirectUris", "backchannelLogoutUri"}
+
 func lifetimeProgram(lifetime string) property.Map {
 	return clientProgram(map[string]property.Value{"refreshTokenLifetime": str(lifetime)})
 }
@@ -331,7 +334,7 @@ func TestClientSessionFields_absentEverywhere(t *testing.T) {
 	}
 	c.refresh()
 	for what, m := range map[string]property.Map{"inputs": c.inputs, "state": c.state} {
-		for _, key := range []string{"refreshTokenLifetime", "postLogoutRedirectUris"} {
+		for _, key := range sessionFieldKeys {
 			if _, ok := m.GetOk(key); ok {
 				t.Errorf("refreshed %s contain %s", what, key)
 			}
@@ -363,7 +366,7 @@ func TestClientSessionFields_importAdoptsRemoteValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"refreshTokenLifetime", "postLogoutRedirectUris"} {
+	for _, key := range sessionFieldKeys {
 		if _, ok := plain.Inputs.GetOk(key); ok {
 			t.Errorf("import of a client without %s added it to the inputs", key)
 		}
@@ -421,5 +424,170 @@ func TestGetClient_sessionFields(t *testing.T) {
 	}
 	if got, _ := stringsOf(c, "postLogoutRedirectUris"); !slices.Equal(got, []string{"https://web.example.com/bye"}) {
 		t.Errorf("getClient postLogoutRedirectUris = %v", got)
+	}
+}
+
+func backchannelProgram(uri string) property.Map {
+	return clientProgram(map[string]property.Value{"backchannelLogoutUri": str(uri)})
+}
+
+// "" removes the URI from Dex; it round-trips as a managed value.
+func TestClientBackchannelLogoutUri_lifecycle(t *testing.T) {
+	const first, second = "https://app.example.com/backchannel", "http://localhost:8080/backchannel"
+	c := newClientUnderTest(t, newFakeDex())
+	if err := c.apply(backchannelProgram(first), false); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if got := c.remote().BackchannelLogoutUri; got != first {
+		t.Fatalf("Dex stores %q after create", got)
+	}
+	c.refresh()
+	if got := stringOf(c.inputs, "backchannelLogoutUri"); got != first {
+		t.Errorf("refreshed inputs %q", got)
+	}
+	if d, f := c.preview(backchannelProgram(first)); d.HasChanges || len(f) > 0 {
+		t.Errorf("preview after refresh: changes %s, failures %v", diffKeys(d), f)
+	}
+
+	for _, next := range []string{second, ""} {
+		if d, f := c.preview(backchannelProgram(next)); !strings.Contains(diffKeys(d), "backchannelLogoutUri") || len(f) > 0 {
+			t.Errorf("preview of %q: changes %s, failures %v", next, diffKeys(d), f)
+		}
+		if err := c.apply(backchannelProgram(next), false); err != nil {
+			t.Fatalf("update to %q: %v", next, err)
+		}
+		if got := c.remote().BackchannelLogoutUri; got != next {
+			t.Errorf("Dex stores %q after the update to %q", got, next)
+		}
+		c.refresh()
+		if v, ok := c.inputs.GetOk("backchannelLogoutUri"); !ok || !v.IsString() || v.AsString() != next {
+			t.Errorf("refreshed inputs after the update to %q: %v (present %v)", next, v, ok)
+		}
+		if d, f := c.preview(backchannelProgram(next)); d.HasChanges || len(f) > 0 {
+			t.Errorf("preview after the update to %q: changes %s, failures %v", next, diffKeys(d), f)
+		}
+	}
+
+	// A URI set in Dex after the program cleared it is drift.
+	c.update(func(cl *api.Client) { cl.BackchannelLogoutUri = first })
+	c.refresh()
+	if d, _ := c.preview(backchannelProgram("")); !strings.Contains(diffKeys(d), "backchannelLogoutUri") {
+		t.Errorf("a URI set in Dex was masked by \"\": changes %s", diffKeys(d))
+	}
+}
+
+func TestClientBackchannelLogoutUri_removingFailsAtPreview(t *testing.T) {
+	c := newClientUnderTest(t, newFakeDex())
+	if err := c.apply(backchannelProgram("https://app.example.com/backchannel"), false); err != nil {
+		t.Fatal(err)
+	}
+	_, failures := c.preview(clientProgram(nil))
+	if len(failures) != 1 || failures[0].Property != "backchannelLogoutUri" || !strings.Contains(failures[0].Reason, `set it to ""`) {
+		t.Fatalf("failures = %v, want one for backchannelLogoutUri pointing to \"\"", failures)
+	}
+
+	// Removing a managed "" leaves nothing behind in Dex.
+	c2 := newClientUnderTest(t, newFakeDex())
+	if err := c2.apply(backchannelProgram(""), false); err != nil {
+		t.Fatal(err)
+	}
+	if _, failures := c2.preview(clientProgram(nil)); len(failures) > 0 {
+		t.Errorf("removing a managed \"\": failures %v", failures)
+	}
+}
+
+func TestClientBackchannelLogoutUri_checkRejectsInvalidValues(t *testing.T) {
+	c := newClientUnderTest(t, newFakeDex())
+	for _, uri := range []string{"/backchannel", "ftp://app.example.com/x", "https:///x", "mailto:https://user:CANARY-URI-PASSWORD@app.example.com"} {
+		_, failures := c.check(backchannelProgram(uri))
+		if len(failures) != 1 || failures[0].Property != "backchannelLogoutUri" {
+			t.Errorf("%q: failures = %v, want one for backchannelLogoutUri", uri, failures)
+			continue
+		}
+		if strings.Contains(failures[0].Reason, "CANARY") {
+			t.Errorf("the reason prints the URI: %q", failures[0].Reason)
+		}
+	}
+	for _, uri := range []string{"", "http://localhost:3000/backchannel", "https://app.example.com/backchannel?x=1"} {
+		if _, failures := c.check(backchannelProgram(uri)); len(failures) > 0 {
+			t.Errorf("%q: failures %v", uri, failures)
+		}
+	}
+	if _, failures := c.check(clientProgram(map[string]property.Value{"backchannelLogoutUri": property.New(property.Computed)})); len(failures) > 0 {
+		t.Errorf("unknown: failures %v", failures)
+	}
+}
+
+func TestClientBackchannelLogoutUri_unmanagedValueIsPreserved(t *testing.T) {
+	const uri = "https://app.example.com/backchannel"
+	c := newClientUnderTest(t, newFakeDex())
+	if err := c.apply(clientProgram(nil), false); err != nil {
+		t.Fatal(err)
+	}
+	c.update(func(cl *api.Client) { cl.BackchannelLogoutUri = uri })
+	c.refresh()
+	if _, ok := c.inputs.GetOk("backchannelLogoutUri"); ok {
+		t.Error("refresh moved backchannelLogoutUri into the inputs")
+	}
+	if got := stringOf(c.state, "backchannelLogoutUri"); got != uri {
+		t.Errorf("refreshed state %q, want Dex's value as an output", got)
+	}
+	if d, f := c.preview(clientProgram(nil)); d.HasChanges || len(f) > 0 {
+		t.Errorf("preview without the field: changes %s, failures %v", diffKeys(d), f)
+	}
+	renamed := clientProgram(map[string]property.Value{"name": str("Renamed")})
+	if err := c.apply(renamed, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := c.remote(); got.Name != "Renamed" || got.BackchannelLogoutUri != uri {
+		t.Errorf("after an update without the field: name %q, URI %q", got.Name, got.BackchannelLogoutUri)
+	}
+	if got := stringOf(c.state, "backchannelLogoutUri"); got != uri {
+		t.Errorf("state after the update %q, want the value Dex kept", got)
+	}
+
+	imported, err := c.s.Read(p.ReadRequest{ID: c.id, Urn: clientTestURN})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := stringOf(imported.Inputs, "backchannelLogoutUri"); got != uri {
+		t.Errorf("import: inputs %q, want Dex's value", got)
+	}
+}
+
+func TestClientBackchannelLogoutUri_refusedOnDex245(t *testing.T) {
+	for _, uri := range []string{"https://app.example.com/backchannel", ""} {
+		dex := newFakeDex()
+		dex.version = &api.VersionResp{Server: "v2.45.1", Api: 3}
+		c := newClientUnderTest(t, dex)
+		for _, dryRun := range []bool{true, false} {
+			if err := c.apply(backchannelProgram(uri), dryRun); err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
+				t.Errorf("create with %q, dryRun=%v: err = %v, want the version refusal", uri, dryRun, err)
+			}
+		}
+		if err := c.apply(clientProgram(nil), false); err != nil {
+			t.Fatal(err)
+		}
+		before := c.writes()
+		for _, dryRun := range []bool{true, false} {
+			if err := c.apply(backchannelProgram(uri), dryRun); err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
+				t.Errorf("update with %q, dryRun=%v: err = %v, want the version refusal", uri, dryRun, err)
+			}
+		}
+		if c.writes() != before {
+			t.Error("the refused update wrote to Dex")
+		}
+	}
+}
+
+func TestGetClient_backchannelLogoutUri(t *testing.T) {
+	dex := seededDex()
+	dex.clients["web"].BackchannelLogoutUri = "https://web.example.com/backchannel"
+	c, err := invoke(t, dex, "getClient", map[string]property.Value{"id": str("web")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := stringOf(c, "backchannelLogoutUri"); got != "https://web.example.com/backchannel" {
+		t.Errorf("getClient backchannelLogoutUri = %q", got)
 	}
 }
