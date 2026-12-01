@@ -123,7 +123,9 @@ export namespace resources {
          */
         extra?: pulumi.Input<{[key: string]: any} | undefined>;
         /**
-         * If true, skip verification of the issuer URL. Not recommended for production.
+         * Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
+         *
+         * @deprecated Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.
          */
         insecureIssuer?: pulumi.Input<boolean | undefined>;
         /**

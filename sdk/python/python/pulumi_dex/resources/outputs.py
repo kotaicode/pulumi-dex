@@ -442,7 +442,7 @@ class OIDCConfig(dict):
         :param _builtins.str redirect_uri: The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
         :param 'OIDCClaimMapping' claim_mapping: Mapping of OIDC claims to Dex user attributes.
         :param Mapping[str, Any] extra: Additional OIDC configuration fields as key-value pairs.
-        :param _builtins.bool insecure_issuer: If true, skip verification of the issuer URL. Not recommended for production.
+        :param _builtins.bool insecure_issuer: Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
         :param _builtins.bool insecure_skip_email_verified: If true, skip verification of the 'email_verified' claim. Not recommended for production.
         :param Sequence[_builtins.str] scopes: List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
         :param _builtins.str user_name_key: The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').
@@ -514,9 +514,10 @@ class OIDCConfig(dict):
 
     @_builtins.property
     @pulumi.getter(name="insecureIssuer")
+    @_utilities.deprecated("""Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.""")
     def insecure_issuer(self) -> Optional[_builtins.bool]:
         """
-        If true, skip verification of the issuer URL. Not recommended for production.
+        Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
         """
         return pulumi.get(self, "insecure_issuer")
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+- `oidcConfig.insecureIssuer` on `Connector`. Dex has no such setting in any version, so it never had
+  an effect: it did not skip any issuer check. Preview now warns when it is set. The provider still
+  writes the key to the connector config, so existing stacks refresh without changes. If your
+  provider's discovery issuer differs from its issuer, use Dex's `issuerAlias`.
+
 ## [0.15.0] - 2026-12-01
 
 ### Added

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	api "github.com/dexidp/dex/api/v2"
+	p "github.com/pulumi/pulumi-go-provider"
 	"github.com/pulumi/pulumi-go-provider/infer"
 
 	"github.com/kotaicode/pulumi-dex/pkg/provider"
@@ -74,7 +75,9 @@ func (c *OIDCConfig) Annotate(a infer.Annotator) {
 	a.Describe(&c.RedirectUri, "The redirect URI registered with the OIDC provider. Must match Dex's callback URL.")
 	a.Describe(&c.Scopes, "List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.")
 	a.Describe(&c.InsecureSkipEmailVerified, "If true, skip verification of the 'email_verified' claim. Not recommended for production.")
-	a.Describe(&c.InsecureIssuer, "If true, skip verification of the issuer URL. Not recommended for production.")
+	a.Describe(&c.InsecureIssuer, "Deprecated: Dex has no such setting, so this never had an effect. "+
+		"The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.")
+	a.Deprecate(&c.InsecureIssuer, insecureIssuerDeprecation)
 	a.Describe(&c.UserNameKey, "The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').")
 	a.Describe(&c.ClaimMapping, "Mapping of OIDC claims to Dex user attributes.")
 	a.Describe(&c.Extra, "Additional OIDC configuration fields as key-value pairs.")
@@ -98,8 +101,14 @@ func (c *Connector) WireDependencies(f infer.FieldSelector, _ *ConnectorArgs, st
 	f.OutputField(&state.OIDCConfig).AlwaysSecret()
 }
 
+// insecureIssuerDeprecation explains oidcConfig.insecureIssuer, which Dex does
+// not know. The key stays on the wire so that existing stacks refresh unchanged.
+const insecureIssuerDeprecation = "Dex has no such setting; it never had an effect. " +
+	"If your provider's discovery issuer differs from its issuer, use issuerAlias."
+
 // Check enforces the input rules at preview: exactly one of oidcConfig and
 // rawConfig, and no oidcConfig.extra key that a typed oidcConfig field sets.
+// It warns when oidcConfig sets the deprecated insecureIssuer.
 func (c *Connector) Check(ctx context.Context, req infer.CheckRequest) (infer.CheckResponse[ConnectorArgs], error) {
 	args, failures, err := infer.DefaultCheck[ConnectorArgs](ctx, req.NewInputs)
 	if err != nil {
@@ -109,6 +118,9 @@ func (c *Connector) Check(ctx context.Context, req infer.CheckRequest) (infer.Ch
 	failures = append(failures, checkConnectorInputMode(req.NewInputs)...)
 	if oidc := req.NewInputs.Get("oidcConfig"); oidc.IsMap() {
 		failures = append(failures, checkExtensionKeys(oidc.AsMap().Get("extra"), "oidcConfig.extra", genericOIDCTypedKeys)...)
+		if inputSet(oidc.AsMap(), "insecureIssuer") {
+			p.GetLogger(ctx).Warning("oidcConfig.insecureIssuer is deprecated: " + insecureIssuerDeprecation)
+		}
 	}
 	return infer.CheckResponse[ConnectorArgs]{Inputs: args, Failures: failures}, nil
 }

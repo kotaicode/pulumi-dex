@@ -112,6 +112,14 @@ func TestRefreshRoundTrip_isClean(t *testing.T) {
 				"extra":                     advancedOIDC(),
 			}),
 		}},
+		{"generic typed OIDC, deprecated insecureIssuer true", "dex:resources:Connector", map[string]property.Value{
+			"connectorId": str("conn"), "type": str("oidc"), "name": str("Conn"),
+			"oidcConfig": obj(map[string]property.Value{
+				"issuer": str("https://issuer.example.com"), "clientId": str("client"),
+				"clientSecret": str(canary), "redirectUri": str("https://dex.example.com/callback"),
+				"insecureIssuer": property.New(true),
+			}),
+		}},
 		{"Azure OIDC, minimal", "dex:resources:AzureOidcConnector",
 			oauth(map[string]property.Value{"tenantId": str("00000000-0000-0000-0000-000000000000")})},
 		{"Azure OIDC, explicit default userNameSource", "dex:resources:AzureOidcConnector",

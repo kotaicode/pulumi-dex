@@ -736,7 +736,9 @@ type OIDCConfig struct {
 	ClientSecret string `pulumi:"clientSecret"`
 	// Additional OIDC configuration fields as key-value pairs.
 	Extra map[string]interface{} `pulumi:"extra"`
-	// If true, skip verification of the issuer URL. Not recommended for production.
+	// Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
+	//
+	// Deprecated: Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.
 	InsecureIssuer *bool `pulumi:"insecureIssuer"`
 	// If true, skip verification of the 'email_verified' claim. Not recommended for production.
 	InsecureSkipEmailVerified *bool `pulumi:"insecureSkipEmailVerified"`
@@ -770,7 +772,9 @@ type OIDCConfigArgs struct {
 	ClientSecret pulumi.StringInput `pulumi:"clientSecret"`
 	// Additional OIDC configuration fields as key-value pairs.
 	Extra pulumi.MapInput `pulumi:"extra"`
-	// If true, skip verification of the issuer URL. Not recommended for production.
+	// Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
+	//
+	// Deprecated: Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.
 	InsecureIssuer pulumi.BoolPtrInput `pulumi:"insecureIssuer"`
 	// If true, skip verification of the 'email_verified' claim. Not recommended for production.
 	InsecureSkipEmailVerified pulumi.BoolPtrInput `pulumi:"insecureSkipEmailVerified"`
@@ -881,7 +885,9 @@ func (o OIDCConfigOutput) Extra() pulumi.MapOutput {
 	return o.ApplyT(func(v OIDCConfig) map[string]interface{} { return v.Extra }).(pulumi.MapOutput)
 }
 
-// If true, skip verification of the issuer URL. Not recommended for production.
+// Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
+//
+// Deprecated: Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.
 func (o OIDCConfigOutput) InsecureIssuer() pulumi.BoolPtrOutput {
 	return o.ApplyT(func(v OIDCConfig) *bool { return v.InsecureIssuer }).(pulumi.BoolPtrOutput)
 }
@@ -975,7 +981,9 @@ func (o OIDCConfigPtrOutput) Extra() pulumi.MapOutput {
 	}).(pulumi.MapOutput)
 }
 
-// If true, skip verification of the issuer URL. Not recommended for production.
+// Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
+//
+// Deprecated: Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.
 func (o OIDCConfigPtrOutput) InsecureIssuer() pulumi.BoolPtrOutput {
 	return o.ApplyT(func(v *OIDCConfig) *bool {
 		if v == nil {
