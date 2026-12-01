@@ -103,13 +103,48 @@ export namespace resources {
          * The OIDC claim key that contains the user's group memberships.
          */
         groupsKey?: string;
+        /**
+         * The OIDC claim key that contains the user's preferred username.
+         */
+        preferredUsernameKey?: string;
+    }
+
+    export interface OIDCClaimModifications {
+        /**
+         * Keeps only the groups that match a regular expression.
+         */
+        filterGroupClaims?: outputs.resources.OIDCFilterGroupClaims;
+        /**
+         * Adds a prefix and a suffix to the name of every group read from the groups claim.
+         */
+        modifyGroupNames?: outputs.resources.OIDCModifyGroupNames;
+        /**
+         * Groups built from claim values, added after the user's groups in this order.
+         */
+        newGroupFromClaims?: outputs.resources.OIDCNewGroupFromClaims[];
     }
 
     export interface OIDCConfig {
         /**
+         * Authentication context class references Dex requests from the provider (the acr_values parameter), in order of preference.
+         */
+        acrValues?: string[];
+        /**
+         * If set, only members of at least one of these groups can log in, and the user's groups are limited to these. Needs insecureEnableGroups.
+         */
+        allowedGroups?: string[];
+        /**
+         * If true, Dex sends the client ID and secret in the token request body instead of HTTP basic authentication. Unset, Dex decides by the issuer: body for Okta, basic authentication otherwise.
+         */
+        basicAuthUnsupported?: boolean;
+        /**
          * Mapping of OIDC claims to Dex user attributes.
          */
         claimMapping?: outputs.resources.OIDCClaimMapping;
+        /**
+         * Changes to the groups Dex derives from the claims.
+         */
+        claimModifications?: outputs.resources.OIDCClaimModifications;
         /**
          * The OIDC client ID.
          */
@@ -119,9 +154,17 @@ export namespace resources {
          */
         clientSecret: string;
         /**
-         * Additional OIDC configuration fields as key-value pairs.
+         * Additional OIDC configuration fields as key-value pairs. A key that a typed field sets cannot also be set here.
          */
         extra?: {[key: string]: any};
+        /**
+         * If true, Dex also reads the user's claims from the provider's userinfo endpoint.
+         */
+        getUserInfo?: boolean;
+        /**
+         * If true, Dex reads the user's groups from the groups claim (see claimMapping.groupsKey). Without it, users get no groups from this connector, and allowedGroups and the group modifications have no groups to work on.
+         */
+        insecureEnableGroups?: boolean;
         /**
          * Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
          *
@@ -133,21 +176,113 @@ export namespace resources {
          */
         insecureSkipEmailVerified?: boolean;
         /**
+         * If true, Dex does not verify the provider's TLS certificate. Not recommended for production.
+         */
+        insecureSkipVerify?: boolean;
+        /**
          * The OIDC issuer URL (e.g., 'https://accounts.google.com').
          */
         issuer: string;
+        /**
+         * The issuer that the provider's discovery document and ID tokens name, when it differs from issuer, the URL Dex fetches the discovery document from. Without it, Dex refuses such a provider.
+         */
+        issuerAlias?: string;
+        /**
+         * If true, claimMapping applies even when the standard claim (preferred_username, email, groups) is present. By default, claimMapping is used only when the standard claim is missing.
+         */
+        overrideClaimMapping?: boolean;
+        /**
+         * The PKCE method Dex uses with the provider: 'S256' or 'plain'. Unset, Dex picks the best method the provider's discovery document offers, or none.
+         */
+        pkceChallenge?: string;
+        /**
+         * The prompt parameter Dex sends to the provider when a client requests offline_access. Defaults to 'consent'.
+         */
+        promptType?: string;
+        /**
+         * Endpoints that replace the ones in the provider's discovery document.
+         */
+        providerDiscoveryOverrides?: outputs.resources.OIDCDiscoveryOverrides;
         /**
          * The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
          */
         redirectUri: string;
         /**
+         * CA certificates Dex trusts for the provider, in addition to the system roots. Dex reads each entry as a file path on the Dex host first, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files.
+         */
+        rootCas?: string[];
+        /**
          * List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
          */
         scopes?: string[];
         /**
+         * The claim Dex uses as the user ID. Defaults to 'sub'.
+         */
+        userIdKey?: string;
+        /**
          * The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').
          */
         userNameKey?: string;
+    }
+
+    export interface OIDCDiscoveryOverrides {
+        /**
+         * The authorization endpoint Dex redirects users to.
+         */
+        authUrl?: string;
+        /**
+         * The end-session endpoint Dex redirects to when a user logs out of Dex. Dex v2.46 or later, with sessions enabled; must be an absolute http or https URL.
+         */
+        endSessionUrl?: string;
+        /**
+         * The URL of the provider's signing keys.
+         */
+        jwksUrl?: string;
+        /**
+         * The token endpoint.
+         */
+        tokenUrl?: string;
+        /**
+         * The userinfo endpoint, used with getUserInfo. Needs Dex v2.46 or later; must be an absolute http or https URL.
+         */
+        userInfoUrl?: string;
+    }
+
+    export interface OIDCFilterGroupClaims {
+        /**
+         * A Go regular expression (RE2 syntax); groups that do not match are dropped. It matches anywhere in the name unless anchored with ^ and $.
+         */
+        groupsFilter: string;
+    }
+
+    export interface OIDCModifyGroupNames {
+        /**
+         * The string added before every group name.
+         */
+        prefix?: string;
+        /**
+         * The string added after every group name.
+         */
+        suffix?: string;
+    }
+
+    export interface OIDCNewGroupFromClaims {
+        /**
+         * The claims whose values make up the group, in order. Claims that are missing or not strings are skipped.
+         */
+        claims: string[];
+        /**
+         * If true, Dex removes the delimiter from the claim values before joining them.
+         */
+        clearDelimiter?: boolean;
+        /**
+         * The string that joins the prefix and the claim values.
+         */
+        delimiter?: string;
+        /**
+         * The string placed before the first claim value.
+         */
+        prefix?: string;
     }
 
 }

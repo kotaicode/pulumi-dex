@@ -120,6 +120,14 @@ func TestRefreshRoundTrip_isClean(t *testing.T) {
 				"insecureIssuer": property.New(true),
 			}),
 		}},
+		{"generic typed OIDC, every field typed since 0.16.0", "dex:resources:Connector", oidcConnector(allTypedOIDC(t))},
+		// A 0.15.0 program sets these keys through extra; a refresh keeps them there.
+		{"generic typed OIDC, promoted keys through extra", "dex:resources:Connector",
+			oidcConnector(map[string]property.Value{"extra": obj(promotedThroughExtra())})},
+		{"generic typed OIDC, promoted keys through extra in other spellings", "dex:resources:Connector",
+			oidcConnector(map[string]property.Value{"extra": obj(map[string]property.Value{
+				"getuserinfo": property.New(true), "PromptType": str("login"),
+			})})},
 		{"Azure OIDC, minimal", "dex:resources:AzureOidcConnector",
 			oauth(map[string]property.Value{"tenantId": str("00000000-0000-0000-0000-000000000000")})},
 		{"Azure OIDC, explicit default userNameSource", "dex:resources:AzureOidcConnector",

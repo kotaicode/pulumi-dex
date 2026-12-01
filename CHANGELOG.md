@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Typed fields for every setting of Dex's OIDC connector on `Connector.oidcConfig`: `issuerAlias`,
+  `providerDiscoveryOverrides` (`authUrl`, `tokenUrl`, `jwksUrl`, `userInfoUrl`, `endSessionUrl`),
+  `basicAuthUnsupported`, `rootCas`, `insecureSkipVerify`, `insecureEnableGroups`, `allowedGroups`,
+  `acrValues`, `getUserInfo`, `userIdKey`, `promptType`, `pkceChallenge`, `overrideClaimMapping`,
+  `claimMapping.preferredUsernameKey` and `claimModifications` (`newGroupFromClaims`,
+  `filterGroupClaims`, `modifyGroupNames`). Programs that set these keys through `oidcConfig.extra`
+  keep working unchanged: the keys stay accepted there, refresh keeps them there, and only setting
+  a key both typed and in `extra` fails at preview. Import maps a key to its typed field when that
+  field holds the stored value exactly, and keeps it in `extra` otherwise.
+- `userInfoUrl` and `endSessionUrl` need Dex v2.46; on Dex v2.45, preview refuses them before
+  anything is written. `endSessionUrl` also needs sessions enabled in Dex.
+- Preview checks for the typed OIDC fields: `userInfoUrl` and `endSessionUrl` must be absolute http
+  or https URLs; `pkceChallenge` must be `S256` or `plain`; `groupsFilter` must be a Go regular
+  expression; a `rootCas` entry with a PEM header must hold a certificate; `allowedGroups` needs
+  `insecureEnableGroups: true`, without which Dex would let every user log in; each
+  `newGroupFromClaims` entry needs a claim. Preview warns about a `userInfoUrl` without
+  `getUserInfo: true`, which Dex does not call, and about `pkceChallenge: plain`, with which Dex
+  sends no PKCE code challenge.
+
 ### Deprecated
 - `oidcConfig.insecureIssuer` on `Connector`. Dex has no such setting in any version, so it never had
   an effect: it did not skip any issuer check. Preview now warns when it is set. The provider still

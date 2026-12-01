@@ -261,9 +261,9 @@ func (c *LdapConnector) controller() connectorController[LdapConnectorArgs, Ldap
 		args:    func(s LdapConnectorState) LdapConnectorArgs { return s.LdapConnectorArgs },
 		encode:  encodeLdapConfig,
 		decode:  decodeLdapConfig,
-		requires: func(cfg provider.DexConfig, args LdapConnectorArgs) error {
+		requires: func(args LdapConnectorArgs) []provider.Feature {
 			if len(args.UserSearch.UsernameAttributes) > 1 {
-				return cfg.Require(provider.LdapUsernameAttributes)
+				return []provider.Feature{provider.LdapUsernameAttributes}
 			}
 			return nil
 		},
