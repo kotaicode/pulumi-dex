@@ -18,6 +18,8 @@ type Client struct {
 
 	// IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
 	AllowedConnectors pulumi.StringArrayOutput `pulumi:"allowedConnectors"`
+	// URI to which Dex posts a logout token (OpenID Connect Back-Channel Logout) when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). An absolute http or https URL; "" removes the URI from Dex. Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.
+	BackchannelLogoutUri pulumi.StringPtrOutput `pulumi:"backchannelLogoutUri"`
 	// Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
 	ClientId pulumi.StringOutput `pulumi:"clientId"`
 	// Timestamp when the client was created (RFC3339 format).
@@ -108,6 +110,8 @@ func ClientExists(ctx *pulumi.Context,
 type clientArgs struct {
 	// IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
 	AllowedConnectors []string `pulumi:"allowedConnectors"`
+	// URI to which Dex posts a logout token (OpenID Connect Back-Channel Logout) when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). An absolute http or https URL; "" removes the URI from Dex. Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.
+	BackchannelLogoutUri *string `pulumi:"backchannelLogoutUri"`
 	// Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
 	ClientId string `pulumi:"clientId"`
 	// URL to a logo image for the OAuth2 client. Used in consent screens.
@@ -132,6 +136,8 @@ type clientArgs struct {
 type ClientArgs struct {
 	// IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
 	AllowedConnectors pulumi.StringArrayInput
+	// URI to which Dex posts a logout token (OpenID Connect Back-Channel Logout) when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). An absolute http or https URL; "" removes the URI from Dex. Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.
+	BackchannelLogoutUri pulumi.StringPtrInput
 	// Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
 	ClientId pulumi.StringInput
 	// URL to a logo image for the OAuth2 client. Used in consent screens.
@@ -242,6 +248,11 @@ func (o ClientOutput) ToClientOutputWithContext(ctx context.Context) ClientOutpu
 // IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
 func (o ClientOutput) AllowedConnectors() pulumi.StringArrayOutput {
 	return o.ApplyT(func(v *Client) pulumi.StringArrayOutput { return v.AllowedConnectors }).(pulumi.StringArrayOutput)
+}
+
+// URI to which Dex posts a logout token (OpenID Connect Back-Channel Logout) when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). An absolute http or https URL; "" removes the URI from Dex. Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.
+func (o ClientOutput) BackchannelLogoutUri() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *Client) pulumi.StringPtrOutput { return v.BackchannelLogoutUri }).(pulumi.StringPtrOutput)
 }
 
 // Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.

@@ -23,6 +23,7 @@ class ClientArgs:
                  name: pulumi.Input[_builtins.str],
                  redirect_uris: pulumi.Input[Sequence[pulumi.Input[_builtins.str]]],
                  allowed_connectors: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 backchannel_logout_uri: pulumi.Input[Optional[_builtins.str]] = None,
                  logo_url: pulumi.Input[Optional[_builtins.str]] = None,
                  post_logout_redirect_uris: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  public: pulumi.Input[Optional[_builtins.bool]] = None,
@@ -36,6 +37,7 @@ class ClientArgs:
         :param pulumi.Input[_builtins.str] name: Human-readable name for the OAuth2 client.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] redirect_uris: List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] allowed_connectors: IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+        :param pulumi.Input[_builtins.str] backchannel_logout_uri: URI to which Dex posts a logout token (OpenID Connect Back-Channel Logout) when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). An absolute http or https URL; "" removes the URI from Dex. Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.
         :param pulumi.Input[_builtins.str] logo_url: URL to a logo image for the OAuth2 client. Used in consent screens.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] post_logout_redirect_uris: URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.
         :param pulumi.Input[_builtins.bool] public: If true, this client is a public client (e.g., mobile app) and does not require a client secret.
@@ -48,6 +50,8 @@ class ClientArgs:
         pulumi.set(__self__, "redirect_uris", redirect_uris)
         if allowed_connectors is not None:
             pulumi.set(__self__, "allowed_connectors", allowed_connectors)
+        if backchannel_logout_uri is not None:
+            pulumi.set(__self__, "backchannel_logout_uri", backchannel_logout_uri)
         if logo_url is not None:
             pulumi.set(__self__, "logo_url", logo_url)
         if post_logout_redirect_uris is not None:
@@ -108,6 +112,18 @@ class ClientArgs:
     @allowed_connectors.setter
     def allowed_connectors(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
         pulumi.set(self, "allowed_connectors", value)
+
+    @_builtins.property
+    @pulumi.getter(name="backchannelLogoutUri")
+    def backchannel_logout_uri(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        URI to which Dex posts a logout token (OpenID Connect Back-Channel Logout) when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). An absolute http or https URL; "" removes the URI from Dex. Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.
+        """
+        return pulumi.get(self, "backchannel_logout_uri")
+
+    @backchannel_logout_uri.setter
+    def backchannel_logout_uri(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "backchannel_logout_uri", value)
 
     @_builtins.property
     @pulumi.getter(name="logoUrl")
@@ -189,6 +205,7 @@ class Client(pulumi.CustomResource):
                  resource_name: str,
                  opts: Optional[pulumi.ResourceOptions] = None,
                  allowed_connectors: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 backchannel_logout_uri: pulumi.Input[Optional[_builtins.str]] = None,
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  logo_url: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
@@ -205,6 +222,7 @@ class Client(pulumi.CustomResource):
         :param str resource_name: The name of the resource.
         :param pulumi.ResourceOptions opts: Options for the resource.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] allowed_connectors: IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
+        :param pulumi.Input[_builtins.str] backchannel_logout_uri: URI to which Dex posts a logout token (OpenID Connect Back-Channel Logout) when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). An absolute http or https URL; "" removes the URI from Dex. Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.
         :param pulumi.Input[_builtins.str] client_id: Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
         :param pulumi.Input[_builtins.str] logo_url: URL to a logo image for the OAuth2 client. Used in consent screens.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the OAuth2 client.
@@ -240,6 +258,7 @@ class Client(pulumi.CustomResource):
                  resource_name: str,
                  opts: Optional[pulumi.ResourceOptions] = None,
                  allowed_connectors: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 backchannel_logout_uri: pulumi.Input[Optional[_builtins.str]] = None,
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  logo_url: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
@@ -259,6 +278,7 @@ class Client(pulumi.CustomResource):
             __props__ = ClientArgs.__new__(ClientArgs)
 
             __props__.__dict__["allowed_connectors"] = allowed_connectors
+            __props__.__dict__["backchannel_logout_uri"] = backchannel_logout_uri
             if client_id is None and not opts.urn:
                 raise TypeError("Missing required property 'client_id'")
             __props__.__dict__["client_id"] = client_id
@@ -302,6 +322,7 @@ class Client(pulumi.CustomResource):
         __props__ = ClientArgs.__new__(ClientArgs)
 
         __props__.__dict__["allowed_connectors"] = None
+        __props__.__dict__["backchannel_logout_uri"] = None
         __props__.__dict__["client_id"] = None
         __props__.__dict__["created_at"] = None
         __props__.__dict__["logo_url"] = None
@@ -327,6 +348,14 @@ class Client(pulumi.CustomResource):
         IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
         """
         return pulumi.get(self, "allowed_connectors")
+
+    @_builtins.property
+    @pulumi.getter(name="backchannelLogoutUri")
+    def backchannel_logout_uri(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        URI to which Dex posts a logout token (OpenID Connect Back-Channel Logout) when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). An absolute http or https URL; "" removes the URI from Dex. Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.
+        """
+        return pulumi.get(self, "backchannel_logout_uri")
 
     @_builtins.property
     @pulumi.getter(name="clientId")

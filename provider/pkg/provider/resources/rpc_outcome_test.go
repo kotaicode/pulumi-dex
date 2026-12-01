@@ -241,6 +241,7 @@ func (f *fakeDex) CreateClient(_ context.Context, req *api.CreateClientReq) (*ap
 		f.clients[c.GetId()].AllowedConnectors = append([]string(nil), c.GetAllowedConnectors()...)
 		f.clients[c.GetId()].PostLogoutRedirectUris = append([]string(nil), c.GetPostLogoutRedirectUris()...)
 		f.clients[c.GetId()].RefreshTokenLifetime = c.GetRefreshTokenLifetime()
+		f.clients[c.GetId()].BackchannelLogoutUri = c.GetBackchannelLogoutUri()
 	}
 	if f.createErr != nil {
 		return nil, f.createErr
@@ -277,6 +278,9 @@ func (f *fakeDex) UpdateClient(_ context.Context, req *api.UpdateClientReq) (*ap
 	}
 	if req.RefreshTokenLifetime != nil && f.accessSupported() {
 		c.RefreshTokenLifetime = req.GetRefreshTokenLifetime()
+	}
+	if req.BackchannelLogoutUri != nil && f.accessSupported() {
+		c.BackchannelLogoutUri = req.GetBackchannelLogoutUri()
 	}
 	if req.Name != "" {
 		c.Name = req.Name

@@ -33,6 +33,7 @@ type ClientArgs struct {
 
 	PostLogoutRedirectUris []string `pulumi:"postLogoutRedirectUris,optional"`
 	RefreshTokenLifetime   *string  `pulumi:"refreshTokenLifetime,optional"`
+	BackchannelLogoutUri   *string  `pulumi:"backchannelLogoutUri,optional"`
 }
 
 // ClientState defines the outputs/state for a dex.Client resource.
@@ -71,6 +72,10 @@ func (c *ClientArgs) Annotate(a infer.Annotator) {
 		"that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. "+
 		"Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; "+
 		"to go back to the default, set \"standalone\".")
+	a.Describe(&c.BackchannelLogoutUri, "URI to which Dex posts a logout token (OpenID Connect Back-Channel Logout) "+
+		"when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). "+
+		"An absolute http or https URL; \"\" removes the URI from Dex. "+
+		"Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.")
 }
 
 // Annotate provides schema metadata for ClientState.
@@ -111,6 +116,14 @@ func (c *Client) Check(ctx context.Context, req infer.CheckRequest) (infer.Check
 		if old, ok := req.OldInputs.GetOk(key); ok && old.IsArray() && old.AsArray().Len() > 0 && cleared(req.NewInputs, key) {
 			failures = append(failures, p.CheckFailure{Property: key, Reason: cannotClear(key)})
 		}
+	}
+	if v, ok := req.NewInputs.GetOk("backchannelLogoutUri"); ok && v.IsString() && v.AsString() != "" && !absoluteHTTPURL(v.AsString()) {
+		failures = append(failures, p.CheckFailure{Property: "backchannelLogoutUri",
+			Reason: "must be an absolute http or https URL, or \"\" to remove the URI from Dex"})
+	}
+	if v, ok := req.OldInputs.GetOk("backchannelLogoutUri"); ok && v.IsString() && v.AsString() != "" && !inputSet(req.NewInputs, "backchannelLogoutUri") {
+		failures = append(failures, p.CheckFailure{Property: "backchannelLogoutUri",
+			Reason: "removing backchannelLogoutUri would leave Dex's value as it is; set it to \"\" to remove the URI from Dex"})
 	}
 	if inputSet(req.OldInputs, "refreshTokenLifetime") && !inputSet(req.NewInputs, "refreshTokenLifetime") {
 		failures = append(failures, p.CheckFailure{Property: "refreshTokenLifetime",
@@ -172,6 +185,7 @@ func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]
 
 		PostLogoutRedirectUris: args.PostLogoutRedirectUris,
 		RefreshTokenLifetime:   provider.PtrOr(args.RefreshTokenLifetime, ""),
+		BackchannelLogoutUri:   provider.PtrOr(args.BackchannelLogoutUri, ""),
 	}
 	if args.Public != nil {
 		client.Public = *args.Public
@@ -208,6 +222,7 @@ func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]
 
 			PostLogoutRedirectUris: args.PostLogoutRedirectUris,
 			RefreshTokenLifetime:   args.RefreshTokenLifetime,
+			BackchannelLogoutUri:   args.BackchannelLogoutUri,
 		},
 		CreatedAt: &now,
 	}
@@ -266,6 +281,7 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 	// Dex stores no lifetime as "", which means standalone.
 	lifetimeState, lifetimeInputs := readStringInput(client.RefreshTokenLifetime, req.Inputs.RefreshTokenLifetime,
 		refreshTokenLifetimes[0], refreshed)
+	backchannelState, backchannelInputs := readStringInput(client.BackchannelLogoutUri, req.Inputs.BackchannelLogoutUri, "", refreshed)
 
 	// Build the state from Dex response
 	state := ClientState{
@@ -282,6 +298,7 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 
 			PostLogoutRedirectUris: postLogoutState,
 			RefreshTokenLifetime:   lifetimeState,
+			BackchannelLogoutUri:   backchannelState,
 		},
 		// Note: Dex API doesn't expose createdAt, so we keep the existing value if present
 		CreatedAt: req.State.CreatedAt,
@@ -301,6 +318,7 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 
 		PostLogoutRedirectUris: postLogoutInputs,
 		RefreshTokenLifetime:   lifetimeInputs,
+		BackchannelLogoutUri:   backchannelInputs,
 	}
 	// A secret that Dex generated is state, not an input: on refresh, report it
 	// as an input only if the program set one, or the next preview would
@@ -365,6 +383,10 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 	if lifetime == nil {
 		lifetime = oldState.RefreshTokenLifetime
 	}
+	backchannel := args.BackchannelLogoutUri
+	if backchannel == nil {
+		backchannel = oldState.BackchannelLogoutUri
+	}
 
 	// In preview/dry-run mode, skip actual Dex API calls and return expected state
 	// This check MUST come before any config checks or Dex calls
@@ -375,6 +397,7 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 		state.AllowedConnectors = allowed
 		state.PostLogoutRedirectUris = postLogout
 		state.RefreshTokenLifetime = lifetime
+		state.BackchannelLogoutUri = backchannel
 		return infer.UpdateResponse[ClientState]{
 			Output: state,
 		}, nil
@@ -403,6 +426,8 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 
 		PostLogoutRedirectUris: args.PostLogoutRedirectUris,
 		RefreshTokenLifetime:   args.RefreshTokenLifetime,
+		// Sent when set, so "" removes the URI; Dex applies it by presence.
+		BackchannelLogoutUri: args.BackchannelLogoutUri,
 	}
 
 	// Call Dex UpdateClient
@@ -433,6 +458,7 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 
 			PostLogoutRedirectUris: postLogout,
 			RefreshTokenLifetime:   lifetime,
+			BackchannelLogoutUri:   backchannel,
 		},
 		CreatedAt: oldState.CreatedAt, // Preserve createdAt
 	}
@@ -581,6 +607,9 @@ func requireClientFeatures(ctx context.Context, dryRun bool, op string, args Cli
 	}
 	if args.RefreshTokenLifetime != nil || inputSet(rawInputs, "refreshTokenLifetime") {
 		needed = append(needed, provider.ClientRefreshTokenLifetime)
+	}
+	if args.BackchannelLogoutUri != nil || inputSet(rawInputs, "backchannelLogoutUri") {
+		needed = append(needed, provider.ClientBackchannelLogoutUri)
 	}
 	if len(needed) == 0 {
 		return nil

@@ -30,6 +30,8 @@ type LookupClientArgs struct {
 type LookupClientResult struct {
 	// IDs of the connectors the client may use; empty means every connector. Always empty on Dex v2.45, which has no such restriction.
 	AllowedConnectors []string `pulumi:"allowedConnectors"`
+	// URI Dex posts logout tokens to, or empty. Always empty on Dex v2.45.
+	BackchannelLogoutUri string `pulumi:"backchannelLogoutUri"`
 	// The client ID.
 	ClientId string `pulumi:"clientId"`
 	// Logo URL, or empty.
@@ -81,6 +83,11 @@ func (o LookupClientResultOutput) ToLookupClientResultOutputWithContext(ctx cont
 // IDs of the connectors the client may use; empty means every connector. Always empty on Dex v2.45, which has no such restriction.
 func (o LookupClientResultOutput) AllowedConnectors() pulumi.StringArrayOutput {
 	return o.ApplyT(func(v LookupClientResult) []string { return v.AllowedConnectors }).(pulumi.StringArrayOutput)
+}
+
+// URI Dex posts logout tokens to, or empty. Always empty on Dex v2.45.
+func (o LookupClientResultOutput) BackchannelLogoutUri() pulumi.StringOutput {
+	return o.ApplyT(func(v LookupClientResult) string { return v.BackchannelLogoutUri }).(pulumi.StringOutput)
 }
 
 // The client ID.

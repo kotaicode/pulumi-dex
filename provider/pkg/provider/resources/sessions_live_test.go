@@ -536,3 +536,72 @@ func TestSessions_PostLogoutRedirectUris(t *testing.T) {
 		t.Errorf("getClient: postLogoutRedirectUris = %v", got)
 	}
 }
+
+// backchannelLogoutUri: after a browser login and logout Dex posts exactly one
+// logout token for the client, none after the URI is cleared with "", and
+// none for a client without the field. A control client in the same session
+// always has a URI: its token shows that Dex has sent its notifications.
+func TestSessions_BackchannelLogoutUri(t *testing.T) {
+	env := sessionsEnvFrom(t)
+	receiver := startBackchannelReceiver(t)
+	control := env.newClient(t, "backchannel-control")
+	control.apply(t, map[string]property.Value{"backchannelLogoutUri": str(receiver.uri(control.id))})
+
+	// loginAndLogout logs in to client and the control in one browser, logs out
+	// and waits for the control's n-th token plus a moment for stragglers, which
+	// Dex sends at the same time.
+	loginAndLogout := func(t *testing.T, clientID string, n int) {
+		t.Helper()
+		b := newBrowser(t, env.issuer)
+		tok := b.login(t, clientID)
+		b.login(t, control.id)
+		if pg := b.logout(t, tok.IDToken, ""); pg.status != http.StatusOK {
+			t.Fatalf("logout: HTTP %d", pg.status)
+		}
+		if got := receiver.waitFor(t, control.id, n); len(got) != n {
+			t.Fatalf("control: %d logout tokens, want %d", len(got), n)
+		}
+		time.Sleep(time.Second)
+	}
+
+	c := env.newClient(t, "backchannel")
+	c.apply(t, map[string]property.Value{"backchannelLogoutUri": str(receiver.uri(c.id))})
+	if got := c.stored(t).GetBackchannelLogoutUri(); got != receiver.uri(c.id) {
+		t.Fatalf("Dex stores %q", got)
+	}
+	loginAndLogout(t, c.id, 1)
+	got := receiver.received(c.id)
+	if len(got) != 1 {
+		t.Fatalf("%d logout tokens for the client, want exactly 1", len(got))
+	}
+	claims := jwtClaims(t, got[0])
+	if claims["aud"] != c.id || claims["iss"] != env.issuer {
+		t.Errorf("logout token: aud %v, iss %v; want %s, %s", claims["aud"], claims["iss"], c.id, env.issuer)
+	}
+	events, ok := claims["events"].(map[string]any)
+	if _, found := events["http://schemas.openid.net/event/backchannel-logout"]; !ok || !found {
+		t.Errorf("logout token has no back-channel logout event: %v", claims["events"])
+	}
+	if got := stringOf(liveGetClient(t, env.s, c.id), "backchannelLogoutUri"); got != receiver.uri(c.id) {
+		t.Errorf("getClient: backchannelLogoutUri = %q", got)
+	}
+
+	c.apply(t, map[string]property.Value{"backchannelLogoutUri": str("")})
+	if got := c.stored(t).GetBackchannelLogoutUri(); got != "" {
+		t.Fatalf(`after backchannelLogoutUri: "" Dex stores %q`, got)
+	}
+	loginAndLogout(t, c.id, 2)
+	if got := receiver.received(c.id); len(got) != 1 {
+		t.Errorf("after the URI was cleared: %d logout tokens in all, want still 1", len(got))
+	}
+
+	plain := env.newClient(t, "backchannel-none")
+	plain.apply(t, nil)
+	if got := plain.stored(t).GetBackchannelLogoutUri(); got != "" {
+		t.Fatalf("a client without the field has %q in Dex", got)
+	}
+	loginAndLogout(t, plain.id, 3)
+	if total := len(receiver.received(c.id)) + len(receiver.received(plain.id)) + len(receiver.received(control.id)); total != 1+3 {
+		t.Errorf("%d logout tokens in all, want 4: one for the client and three for the control", total)
+	}
+}
