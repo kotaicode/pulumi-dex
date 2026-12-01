@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-01
+
 ### Added
 - `refreshTokenLifetime` and `postLogoutRedirectUris` on `Client` (Dex v2.46 or later, with sessions
   enabled in Dex). `refreshTokenLifetime: session` ends a client's refresh tokens with the browser

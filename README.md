@@ -94,6 +94,7 @@ The provider reads no environment variables. To take connection settings from th
 
 | Provider | Dex servers | Tested in CI against |
 | --- | --- | --- |
+| 0.15.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP, including access restrictions on v2.46.1, and browser logins and logout against a second v2.46.1 with sessions |
 | 0.14.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP, including access restrictions on v2.46.1 |
 | 0.13.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP |
 | 0.12.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest) |
