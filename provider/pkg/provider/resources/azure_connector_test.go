@@ -73,7 +73,7 @@ func TestAzureMicrosoftConnector_Create_dryRun(t *testing.T) {
 		Name:         "Azure Microsoft",
 		Tenant:       "00000000-0000-0000-0000-000000000001",
 		ClientId:     "client-id",
-		ClientSecret: "secret",
+		ClientSecret: strPtr("secret"),
 		RedirectUri:  "https://dex.example.com/callback",
 	}
 	req := infer.CreateRequest[AzureMicrosoftConnectorArgs]{
@@ -101,7 +101,7 @@ func TestAzureMicrosoftConnector_Update_dryRun(t *testing.T) {
 		State: AzureMicrosoftConnectorState{
 			AzureMicrosoftConnectorArgs: AzureMicrosoftConnectorArgs{
 				ConnectorId: "azure-microsoft", Name: "Azure Microsoft", Tenant: "00000000-0000-0000-0000-000000000001",
-				ClientId: "x", ClientSecret: "y", RedirectUri: "https://dex/cb",
+				ClientId: "x", ClientSecret: strPtr("y"), RedirectUri: "https://dex/cb",
 			},
 		},
 		Inputs: AzureMicrosoftConnectorArgs{
@@ -109,7 +109,7 @@ func TestAzureMicrosoftConnector_Update_dryRun(t *testing.T) {
 			Name:         "Azure Microsoft (updated)",
 			Tenant:       "00000000-0000-0000-0000-000000000001",
 			ClientId:     "x",
-			ClientSecret: "y",
+			ClientSecret: strPtr("y"),
 			RedirectUri:  "https://dex/cb",
 		},
 		DryRun: true,

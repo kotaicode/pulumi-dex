@@ -134,6 +134,10 @@ func TestRefreshRoundTrip_isClean(t *testing.T) {
 		{"Google, scopes and fetchTransitiveGroupMembership", tokenGoogleConnector, googleInputs(map[string]property.Value{
 			"scopes": strs("email", "groups"), "fetchTransitiveGroupMembership": property.New(true),
 		})},
+		{"Azure Microsoft, every field added in 0.16.0", tokenAzureMicrosoftConnector, msInputs(allMicrosoftFields())},
+		{"Azure Microsoft, clientAssertion instead of clientSecret", tokenAzureMicrosoftConnector, msInputs(map[string]property.Value{
+			"clientSecret": property.New(property.Null), "clientAssertion": str("/var/run/secrets/azure/tokens/azure-identity-token"),
+		})},
 		{"Azure OIDC, minimal", "dex:resources:AzureOidcConnector",
 			oauth(map[string]property.Value{"tenantId": str("00000000-0000-0000-0000-000000000000")})},
 		{"Azure OIDC, explicit default userNameSource", "dex:resources:AzureOidcConnector",

@@ -56,6 +56,13 @@ var (
 	// GitLabInheritedGroups is the GitLab connector's inheritedGroups, added in
 	// Dex v2.46.0. Dex v2.45 ignores it, so users would lose inherited groups.
 	GitLabInheritedGroups = Feature{Name: "GitLabConnector.inheritedGroups", MinAPI: 4, MinServer: "v2.46"}
+	// MicrosoftClientAssertion, MicrosoftBatchGroupLookups and
+	// MicrosoftPreferredUsernameField are Microsoft connector settings added in
+	// Dex v2.46.0. Dex v2.45 ignores them: it would log in with the client
+	// secret, look groups up in one request, and leave preferred_username empty.
+	MicrosoftClientAssertion        = Feature{Name: "AzureMicrosoftConnector.clientAssertion", MinAPI: 4, MinServer: "v2.46"}
+	MicrosoftBatchGroupLookups      = Feature{Name: "AzureMicrosoftConnector.batchGroupLookups", MinAPI: 4, MinServer: "v2.46"}
+	MicrosoftPreferredUsernameField = Feature{Name: "AzureMicrosoftConnector.preferredUsernameField", MinAPI: 4, MinServer: "v2.46"}
 )
 
 // Supported Dex lines: v2.45 (API 3) and v2.46 (API 4).

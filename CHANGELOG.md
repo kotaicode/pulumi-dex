@@ -31,6 +31,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   v2.45, preview refuses `inheritedGroups: true`. `rootCaPem` is sent base64-encoded as Dex's
   `rootCAData`; preview fails if it holds no certificate.
 - `scopes` and `fetchTransitiveGroupMembership` on `GoogleConnector`.
+- Every remaining setting of Dex's Microsoft connector on `AzureMicrosoftConnector`:
+  `clientAssertion`, `onlySecurityGroups`, `groupNameFormat`, `useGroupsAsWhitelist`,
+  `emailToLowercase`, `batchGroupLookups`, `apiUrl`, `graphUrl`, `promptType`, `domainHint`, `scopes`
+  and `preferredUsernameField`. `clientAssertion` is the path of a client assertion file on the Dex
+  host, used instead of the client secret. `clientAssertion`, `batchGroupLookups: true` and
+  `preferredUsernameField` need Dex v2.46; on Dex v2.45, preview refuses them. Preview checks
+  `groupNameFormat` (`name` or `id`), `preferredUsernameField` (Dex's four fields) and that `apiUrl`
+  and `graphUrl` are absolute http or https URLs.
+
+### Changed
+- `clientSecret` on `AzureMicrosoftConnector` is optional: set exactly one of `clientSecret` and
+  `clientAssertion`. Programs that set `clientSecret` work unchanged. In the Go and TypeScript SDKs
+  the resource's `clientSecret` output becomes optional too (`StringPtrOutput`,
+  `Output<string | undefined>`), so code that passes that output on as a required string needs a
+  type adjustment.
 
 ### Fixed
 - The description of `GitLabConnector.getGroupsPermission`: it adds the user's role in each group to
