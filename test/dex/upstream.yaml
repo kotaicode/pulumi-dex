@@ -1,0 +1,22 @@
+# Dex as the upstream OpenID Connect provider for the OIDC connector tests in
+# CI (.github/workflows/ci.yml, job dex-compatibility): the main Dex
+# (config.yaml) reaches it through an OIDC connector that the tests create.
+# Always Dex v2.46, whichever line the main Dex runs. Disposable: memory
+# storage, no TLS.
+#
+# The issuer names the container on the dex-test network, so that the main Dex
+# can fetch discovery and exchange codes. The tests reach the same port through
+# the runner's loopback (DEX_UPSTREAM_ADDR) and dial it for this host name.
+# They create the password users, with groups, through the provider's LocalUser
+# resource, and the main Dex's client through its Client resource.
+issuer: http://dex-upstream:5560/dex
+storage:
+  type: memory
+web:
+  http: 0.0.0.0:5560
+grpc:
+  addr: 0.0.0.0:5561
+enablePasswordDB: true
+oauth2:
+  # The tests follow the login flow over HTTP; the upstream's consent screen is not under test.
+  skipApprovalScreen: true

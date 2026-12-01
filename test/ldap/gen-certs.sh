@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Generates the TLS material for the LDAP login tests into DIR: a CA, a server
 # certificate for the LDAP server signed by it, and a second CA that did not
-# sign anything. Run it when the test environment starts; nothing it writes
-# is committed.
+# sign anything. CI also serves the TLS upstream OIDC provider
+# (test/dex/upstream-tls.yaml) with that server certificate. Run it when the
+# test environment starts; nothing it writes is committed.
 #
 # It also copies dhparam.pem from this directory: the public RFC 7919 ffdhe2048
 # group in the classic "DH PARAMETERS" format. Generating DH parameters is not
