@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+- **`clientSecret` on `AzureMicrosoftConnector` is optional, and in the Go and TypeScript SDKs so is
+  its output.** Set exactly one of `clientSecret` and `clientAssertion`. Programs that set
+  `clientSecret` work unchanged. In the Go and TypeScript SDKs the resource's `clientSecret` output
+  becomes optional too (`StringPtrOutput`, `Output<string | undefined>`), so code that passes that
+  output on as a required string needs a type adjustment.
+
 ### Added
 - Typed fields for every setting of Dex's OIDC connector on `Connector.oidcConfig`: `issuerAlias`,
   `providerDiscoveryOverrides` (`authUrl`, `tokenUrl`, `jwksUrl`, `userInfoUrl`, `endSessionUrl`),
@@ -40,22 +47,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `groupNameFormat` (`name` or `id`), `preferredUsernameField` (Dex's four fields) and that `apiUrl`
   and `graphUrl` are absolute http or https URLs.
 
-### Changed
-- `clientSecret` on `AzureMicrosoftConnector` is optional: set exactly one of `clientSecret` and
-  `clientAssertion`. Programs that set `clientSecret` work unchanged. In the Go and TypeScript SDKs
-  the resource's `clientSecret` output becomes optional too (`StringPtrOutput`,
-  `Output<string | undefined>`), so code that passes that output on as a required string needs a
-  type adjustment.
-
-### Fixed
-- The description of `GitLabConnector.getGroupsPermission`: it adds the user's role in each group to
-  the groups claim (for example `group:owner`); it does not request the `read_api` scope.
-
 ### Deprecated
 - `oidcConfig.insecureIssuer` on `Connector`. Dex has no such setting in any version, so it never had
   an effect: it did not skip any issuer check. Preview now warns when it is set. The provider still
   writes the key to the connector config, so existing stacks refresh without changes. If your
   provider's discovery issuer differs from its issuer, use Dex's `issuerAlias`.
+
+### Fixed
+- The description of `GitLabConnector.getGroupsPermission`: it adds the user's role in each group to
+  the groups claim (for example `group:owner`); it does not request the `read_api` scope.
 
 ## [0.15.0] - 2026-12-01
 
