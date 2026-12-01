@@ -1,0 +1,24 @@
+# Dex with sessions for the session and logout tests in CI
+# (.github/workflows/ci.yml, job dex-compatibility, Dex v2.46 only). It needs
+# the feature flag DEX_SESSIONS_ENABLED=true. A separate server, so that
+# turning sessions on changes nothing for the suites that run against
+# config.yaml. Disposable: memory storage, no TLS, reachable only on the
+# runner's loopback.
+#
+# The tests log in through the browser flow with the connector "ldap-login",
+# which they create through the API, and through the password grant.
+issuer: http://127.0.0.1:5558/dex
+storage:
+  type: memory
+web:
+  http: 0.0.0.0:5558
+grpc:
+  addr: 0.0.0.0:5559
+enablePasswordDB: true
+oauth2:
+  passwordConnector: ldap-login
+  # The tests follow the login flow over HTTP; the consent screen is not under test.
+  skipApprovalScreen: true
+sessions:
+  # Dex's default, set explicitly: the SSO tests rely on it.
+  ssoSharedWithDefault: none

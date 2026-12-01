@@ -72,7 +72,8 @@ jobs:
           path: bin/pulumi-resource-dex*
 
   # Lifecycle suite (provider/pkg/provider/resources/live_dex_test.go) against
-  # each supported Dex line, and LDAP logins against OpenLDAP. Images are
+  # each supported Dex line, and LDAP logins against OpenLDAP; on v2.46, also
+  # browser logins and logout against a Dex with sessions. Images are
   # pinned by digest; Dex serves its API without TLS, published only on the
   # runner's loopback. The LDAP certificates are generated for each run.
   dex-compatibility:
@@ -142,6 +143,24 @@ jobs:
           done
           echo "::error::Dex ${{ matrix.dex.version }} did not start"; docker logs dex; exit 1
 
+      # A second Dex with sessions (test/dex/sessions.yaml), so that the suites
+      # above keep running without them. It posts back-channel logout tokens
+      # to a receiver that the tests start on the runner.
+      - name: Start Dex ${{ matrix.dex.version }} with sessions
+        if: matrix.dex.version == 'v2.46.1'
+        run: |
+          docker run -d --name dex-sessions --network dex-test --add-host=host.docker.internal:host-gateway \
+            -p 127.0.0.1:5558:5558 -p 127.0.0.1:5559:5559 -e DEX_API_CONNECTORS_CRUD=true -e DEX_SESSIONS_ENABLED=true \
+            -v "$PWD/test/dex/sessions.yaml:/etc/dex/config.yaml:ro" \
+            "${{ matrix.dex.image }}" dex serve /etc/dex/config.yaml
+          for i in $(seq 1 30); do
+            if timeout 1 bash -c "echo > /dev/tcp/127.0.0.1/5559" 2>/dev/null; then
+              echo "Dex with sessions is ready"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Dex ${{ matrix.dex.version }} with sessions did not start"; docker logs dex-sessions; exit 1
+
       - name: Run the lifecycle and LDAP login suites
         run: cd provider && go test ./pkg/provider/resources/ -tags=dexlive -run Live -count=1 -v
         env:
@@ -155,10 +174,23 @@ jobs:
           LDAP_LIVE_CA: ${{ runner.temp }}/ldap-certs/ca.crt
           LDAP_LIVE_WRONG_CA: ${{ runner.temp }}/ldap-certs/wrong-ca.crt
 
+      - name: Run the session and logout suite
+        if: matrix.dex.version == 'v2.46.1'
+        run: cd provider && go test ./pkg/provider/resources/ -tags=dexlive -run Sessions -count=1 -v
+        env:
+          DEX_SESSIONS_HOST: 127.0.0.1:5559
+          DEX_SESSIONS_ISSUER: http://127.0.0.1:5558/dex
+          LDAP_LIVE_TLS_HOST: ldap:636
+          LDAP_LIVE_CA: ${{ runner.temp }}/ldap-certs/ca.crt
+          # Dex reaches the runner through the host gateway, not its loopback.
+          DEX_SESSIONS_RECEIVER_LISTEN: 0.0.0.0:0
+          DEX_SESSIONS_RECEIVER_HOST: host.docker.internal
+
       - name: Dex and OpenLDAP logs
         if: failure()
         run: |
           docker logs dex
+          docker logs dex-sessions || true
           docker logs ldap
           docker logs ldap-notls
 
