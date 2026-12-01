@@ -36,10 +36,14 @@ type LookupClientResult struct {
 	LogoUrl string `pulumi:"logoUrl"`
 	// Display name.
 	Name string `pulumi:"name"`
+	// URIs Dex may redirect to after a logout the client starts. Always empty on Dex v2.45.
+	PostLogoutRedirectUris []string `pulumi:"postLogoutRedirectUris"`
 	// Whether the client is public (cannot keep a secret).
 	Public bool `pulumi:"public"`
 	// Allowed redirect URIs.
 	RedirectUris []string `pulumi:"redirectUris"`
+	// "standalone" or "session"; empty means Dex's default, standalone. Always empty on Dex v2.45.
+	RefreshTokenLifetime string `pulumi:"refreshTokenLifetime"`
 	// Client secret.
 	Secret string `pulumi:"secret"`
 	// Client IDs that may exchange tokens for this client.
@@ -94,6 +98,11 @@ func (o LookupClientResultOutput) Name() pulumi.StringOutput {
 	return o.ApplyT(func(v LookupClientResult) string { return v.Name }).(pulumi.StringOutput)
 }
 
+// URIs Dex may redirect to after a logout the client starts. Always empty on Dex v2.45.
+func (o LookupClientResultOutput) PostLogoutRedirectUris() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v LookupClientResult) []string { return v.PostLogoutRedirectUris }).(pulumi.StringArrayOutput)
+}
+
 // Whether the client is public (cannot keep a secret).
 func (o LookupClientResultOutput) Public() pulumi.BoolOutput {
 	return o.ApplyT(func(v LookupClientResult) bool { return v.Public }).(pulumi.BoolOutput)
@@ -102,6 +111,11 @@ func (o LookupClientResultOutput) Public() pulumi.BoolOutput {
 // Allowed redirect URIs.
 func (o LookupClientResultOutput) RedirectUris() pulumi.StringArrayOutput {
 	return o.ApplyT(func(v LookupClientResult) []string { return v.RedirectUris }).(pulumi.StringArrayOutput)
+}
+
+// "standalone" or "session"; empty means Dex's default, standalone. Always empty on Dex v2.45.
+func (o LookupClientResultOutput) RefreshTokenLifetime() pulumi.StringOutput {
+	return o.ApplyT(func(v LookupClientResult) string { return v.RefreshTokenLifetime }).(pulumi.StringOutput)
 }
 
 // Client secret.

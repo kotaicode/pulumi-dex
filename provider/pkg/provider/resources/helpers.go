@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"reflect"
 	"slices"
 
+	p "github.com/pulumi/pulumi-go-provider"
 	"github.com/pulumi/pulumi/sdk/v3/go/property"
 )
 
@@ -122,11 +124,67 @@ func inPriorOrder(remote, prior []string) []string {
 // omitted input. Without raw inputs, as in direct calls, a non-empty typed
 // list counts.
 func listSet(raw property.Map, key string, typed []string) bool {
-	if typed != nil {
-		return true
-	}
-	v, ok := raw.GetOk(key)
+	return typed != nil || inputSet(raw, key)
+}
+
+// inputSet reports whether inputs set key, to any value, including an unknown one.
+func inputSet(inputs property.Map, key string) bool {
+	v, ok := inputs.GetOk(key)
 	return ok && !v.IsNull()
+}
+
+// readStringInput is readListInput for an optional string. Dex reports an
+// unset value as "", which reads as empty: the value with the same meaning.
+func readStringInput(remote string, prior *string, empty string, refreshed bool) (state, inputs *string) {
+	switch {
+	case prior != nil:
+		v := remote
+		if v == "" {
+			v = empty
+		}
+		return &v, &v
+	case remote == "":
+		return nil, nil
+	case refreshed:
+		return &remote, nil
+	default:
+		return &remote, &remote
+	}
+}
+
+// uriListFailures checks the known entries of a list of URIs: each must be an
+// absolute http or https URL and appear once. Entries are named by position,
+// not by value, because a URL can carry credentials.
+func uriListFailures(inputs property.Map, key string) []p.CheckFailure {
+	v, ok := inputs.GetOk(key)
+	if !ok || !v.IsArray() {
+		return nil
+	}
+	var failures []p.CheckFailure
+	seen := map[string]int{}
+	for i, e := range v.AsArray().All() {
+		if !e.IsString() {
+			continue
+		}
+		u := e.AsString()
+		prop := fmt.Sprintf("%s[%d]", key, i)
+		if !absoluteHTTPURL(u) {
+			failures = append(failures, p.CheckFailure{Property: prop, Reason: "must be an absolute http or https URL"})
+			continue
+		}
+		if first, dup := seen[u]; dup {
+			failures = append(failures, p.CheckFailure{Property: prop, Reason: fmt.Sprintf("repeats %s[%d]", key, first)})
+			continue
+		}
+		seen[u] = i
+	}
+	return failures
+}
+
+// absoluteHTTPURL reports whether s is an absolute http or https URL with a host.
+func absoluteHTTPURL(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 // duplicateEntries returns the known string entries that key lists more than

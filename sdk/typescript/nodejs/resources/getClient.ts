@@ -39,6 +39,10 @@ export interface GetClientResult {
      */
     readonly name: string;
     /**
+     * URIs Dex may redirect to after a logout the client starts. Always empty on Dex v2.45.
+     */
+    readonly postLogoutRedirectUris: string[];
+    /**
      * Whether the client is public (cannot keep a secret).
      */
     readonly public: boolean;
@@ -46,6 +50,10 @@ export interface GetClientResult {
      * Allowed redirect URIs.
      */
     readonly redirectUris: string[];
+    /**
+     * "standalone" or "session"; empty means Dex's default, standalone. Always empty on Dex v2.45.
+     */
+    readonly refreshTokenLifetime: string;
     /**
      * Client secret.
      */

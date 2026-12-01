@@ -120,15 +120,7 @@ func allowedProgram(allowed ...string) property.Map {
 
 // allowedOf returns the allowedConnectors in m, and whether it is present at all.
 func allowedOf(m property.Map) ([]string, bool) {
-	v, ok := m.GetOk("allowedConnectors")
-	if !ok || v.IsNull() {
-		return nil, false
-	}
-	var out []string
-	for _, e := range v.AsArray().All() {
-		out = append(out, e.AsString())
-	}
-	return out, true
+	return stringsOf(m, "allowedConnectors")
 }
 
 func TestClientAllowedConnectors_lifecycle(t *testing.T) {

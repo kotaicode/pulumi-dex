@@ -86,6 +86,18 @@ func (f *fakeDex) groupsSupported() bool { return f.version == nil || f.version.
 // types and drops them without an error.
 func (f *fakeDex) accessSupported() bool { return f.version == nil || f.version.Api >= 4 }
 
+// fakeValidateRefreshTokenLifetime refuses what Dex v2.46.1's
+// storage.ValidateRefreshTokenLifetime refuses, with its message. Dex v2.45
+// does not know the field and never sees it.
+func fakeValidateRefreshTokenLifetime(lifetime string) error {
+	switch lifetime {
+	case "", "standalone", "session":
+		return nil
+	default:
+		return fmt.Errorf("invalid refresh token lifetime %q: want %q or %q", lifetime, "standalone", "session")
+	}
+}
+
 // fakeNormalizeGroups sorts and de-duplicates like Dex v2.46.1.
 func fakeNormalizeGroups(groups []string) ([]string, error) {
 	if slices.Contains(groups, "") {
@@ -211,6 +223,9 @@ func (f *fakeDex) CreateClient(_ context.Context, req *api.CreateClientReq) (*ap
 	defer f.mu.Unlock()
 	f.writes++
 	c := req.GetClient()
+	if err := fakeValidateRefreshTokenLifetime(c.GetRefreshTokenLifetime()); err != nil && f.accessSupported() {
+		return nil, err
+	}
 	if _, ok := f.clients[c.GetId()]; ok {
 		if f.alreadyExistsStatus {
 			return nil, status.Error(codes.AlreadyExists, "client already exists")
@@ -224,6 +239,8 @@ func (f *fakeDex) CreateClient(_ context.Context, req *api.CreateClientReq) (*ap
 	}
 	if f.accessSupported() {
 		f.clients[c.GetId()].AllowedConnectors = append([]string(nil), c.GetAllowedConnectors()...)
+		f.clients[c.GetId()].PostLogoutRedirectUris = append([]string(nil), c.GetPostLogoutRedirectUris()...)
+		f.clients[c.GetId()].RefreshTokenLifetime = c.GetRefreshTokenLifetime()
 	}
 	if f.createErr != nil {
 		return nil, f.createErr
@@ -235,6 +252,9 @@ func (f *fakeDex) UpdateClient(_ context.Context, req *api.UpdateClientReq) (*ap
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.writes++
+	if err := fakeValidateRefreshTokenLifetime(req.GetRefreshTokenLifetime()); err != nil && f.accessSupported() {
+		return nil, err
+	}
 	c, ok := f.clients[req.Id]
 	if !ok {
 		return &api.UpdateClientResp{NotFound: true}, nil
@@ -250,6 +270,13 @@ func (f *fakeDex) UpdateClient(_ context.Context, req *api.UpdateClientReq) (*ap
 	}
 	if req.AllowedConnectors != nil && f.accessSupported() {
 		c.AllowedConnectors = req.AllowedConnectors
+	}
+	// The optional fields are applied when present, so "" clears them.
+	if req.PostLogoutRedirectUris != nil && f.accessSupported() {
+		c.PostLogoutRedirectUris = req.PostLogoutRedirectUris
+	}
+	if req.RefreshTokenLifetime != nil && f.accessSupported() {
+		c.RefreshTokenLifetime = req.GetRefreshTokenLifetime()
 	}
 	if req.Name != "" {
 		c.Name = req.Name
