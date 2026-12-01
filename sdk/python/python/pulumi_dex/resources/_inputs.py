@@ -513,7 +513,7 @@ class OIDCConfigArgsDict(TypedDict):
     """
     insecure_issuer: NotRequired[pulumi.Input[Optional[_builtins.bool]]]
     """
-    If true, skip verification of the issuer URL. Not recommended for production.
+    Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
     """
     insecure_skip_email_verified: NotRequired[pulumi.Input[Optional[_builtins.bool]]]
     """
@@ -548,7 +548,7 @@ class OIDCConfigArgs:
         :param pulumi.Input[_builtins.str] redirect_uri: The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
         :param pulumi.Input['OIDCClaimMappingArgs'] claim_mapping: Mapping of OIDC claims to Dex user attributes.
         :param pulumi.Input[Mapping[str, Any]] extra: Additional OIDC configuration fields as key-value pairs.
-        :param pulumi.Input[_builtins.bool] insecure_issuer: If true, skip verification of the issuer URL. Not recommended for production.
+        :param pulumi.Input[_builtins.bool] insecure_issuer: Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
         :param pulumi.Input[_builtins.bool] insecure_skip_email_verified: If true, skip verification of the 'email_verified' claim. Not recommended for production.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] scopes: List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
         :param pulumi.Input[_builtins.str] user_name_key: The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').
@@ -561,6 +561,9 @@ class OIDCConfigArgs:
             pulumi.set(__self__, "claim_mapping", claim_mapping)
         if extra is not None:
             pulumi.set(__self__, "extra", extra)
+        if insecure_issuer is not None:
+            warnings.warn("""Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.""", DeprecationWarning)
+            pulumi.log.warn("""insecure_issuer is deprecated: Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.""")
         if insecure_issuer is not None:
             pulumi.set(__self__, "insecure_issuer", insecure_issuer)
         if insecure_skip_email_verified is not None:
@@ -644,9 +647,10 @@ class OIDCConfigArgs:
 
     @_builtins.property
     @pulumi.getter(name="insecureIssuer")
+    @_utilities.deprecated("""Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.""")
     def insecure_issuer(self) -> pulumi.Input[Optional[_builtins.bool]]:
         """
-        If true, skip verification of the issuer URL. Not recommended for production.
+        Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
         """
         return pulumi.get(self, "insecure_issuer")
 

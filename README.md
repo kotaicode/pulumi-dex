@@ -575,6 +575,8 @@ Manages a generic connector in Dex.
 
 **Note:** Exactly one of `oidcConfig` or `rawConfig` must be provided; preview fails otherwise. `oidcConfig` is only valid with `type: "oidc"`. `oidcConfig.extra` cannot contain keys that a typed `oidcConfig` field sets, in any spelling or letter case (for example `clientID` or `redirectURI`): Dex reads config keys case-insensitively, so such a key would replace the typed value.
 
+**Deprecated:** `oidcConfig.insecureIssuer`. Dex has no such setting in any version, so it never had an effect: it did not skip any issuer check. Preview warns when it is set. The provider still writes the key to the connector config, so existing stacks refresh without changes. If your provider's discovery document names a different issuer than the one you connect to, set Dex's `issuerAlias` through `oidcConfig.extra`.
+
 ### `dex.AzureOidcConnector`
 
 Manages an Azure AD/Entra ID connector using generic OIDC.

@@ -227,7 +227,8 @@
         },
         "insecureIssuer": {
           "type": "boolean",
-          "description": "If true, skip verification of the issuer URL. Not recommended for production."
+          "description": "Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.",
+          "deprecationMessage": "Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias."
         },
         "insecureSkipEmailVerified": {
           "type": "boolean",
