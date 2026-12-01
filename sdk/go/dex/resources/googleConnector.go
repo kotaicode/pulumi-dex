@@ -24,6 +24,8 @@ type GoogleConnector struct {
 	ConnectorId pulumi.StringOutput `pulumi:"connectorId"`
 	// Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
 	DomainToAdminEmail pulumi.StringMapOutput `pulumi:"domainToAdminEmail"`
+	// If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false.
+	FetchTransitiveGroupMembership pulumi.BoolPtrOutput `pulumi:"fetchTransitiveGroupMembership"`
 	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 	GrantTypes pulumi.StringArrayOutput `pulumi:"grantTypes"`
 	// List of Google Groups. Only users in these groups will be allowed to authenticate.
@@ -36,6 +38,8 @@ type GoogleConnector struct {
 	PromptType pulumi.StringPtrOutput `pulumi:"promptType"`
 	// Redirect URI registered in Google OAuth app. Must match Dex's callback URL.
 	RedirectUri pulumi.StringOutput `pulumi:"redirectUri"`
+	// OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath).
+	Scopes pulumi.StringArrayOutput `pulumi:"scopes"`
 	// Path to Google service account JSON file. Required for group-based access control.
 	ServiceAccountFilePath pulumi.StringPtrOutput `pulumi:"serviceAccountFilePath"`
 }
@@ -120,6 +124,8 @@ type googleConnectorArgs struct {
 	ConnectorId string `pulumi:"connectorId"`
 	// Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
 	DomainToAdminEmail map[string]string `pulumi:"domainToAdminEmail"`
+	// If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false.
+	FetchTransitiveGroupMembership *bool `pulumi:"fetchTransitiveGroupMembership"`
 	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 	GrantTypes []string `pulumi:"grantTypes"`
 	// List of Google Groups. Only users in these groups will be allowed to authenticate.
@@ -132,6 +138,8 @@ type googleConnectorArgs struct {
 	PromptType *string `pulumi:"promptType"`
 	// Redirect URI registered in Google OAuth app. Must match Dex's callback URL.
 	RedirectUri string `pulumi:"redirectUri"`
+	// OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath).
+	Scopes []string `pulumi:"scopes"`
 	// Path to Google service account JSON file. Required for group-based access control.
 	ServiceAccountFilePath *string `pulumi:"serviceAccountFilePath"`
 }
@@ -146,6 +154,8 @@ type GoogleConnectorArgs struct {
 	ConnectorId pulumi.StringInput
 	// Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
 	DomainToAdminEmail pulumi.StringMapInput
+	// If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false.
+	FetchTransitiveGroupMembership pulumi.BoolPtrInput
 	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 	GrantTypes pulumi.StringArrayInput
 	// List of Google Groups. Only users in these groups will be allowed to authenticate.
@@ -158,6 +168,8 @@ type GoogleConnectorArgs struct {
 	PromptType pulumi.StringPtrInput
 	// Redirect URI registered in Google OAuth app. Must match Dex's callback URL.
 	RedirectUri pulumi.StringInput
+	// OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath).
+	Scopes pulumi.StringArrayInput
 	// Path to Google service account JSON file. Required for group-based access control.
 	ServiceAccountFilePath pulumi.StringPtrInput
 }
@@ -269,6 +281,11 @@ func (o GoogleConnectorOutput) DomainToAdminEmail() pulumi.StringMapOutput {
 	return o.ApplyT(func(v *GoogleConnector) pulumi.StringMapOutput { return v.DomainToAdminEmail }).(pulumi.StringMapOutput)
 }
 
+// If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false.
+func (o GoogleConnectorOutput) FetchTransitiveGroupMembership() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *GoogleConnector) pulumi.BoolPtrOutput { return v.FetchTransitiveGroupMembership }).(pulumi.BoolPtrOutput)
+}
+
 // Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 func (o GoogleConnectorOutput) GrantTypes() pulumi.StringArrayOutput {
 	return o.ApplyT(func(v *GoogleConnector) pulumi.StringArrayOutput { return v.GrantTypes }).(pulumi.StringArrayOutput)
@@ -297,6 +314,11 @@ func (o GoogleConnectorOutput) PromptType() pulumi.StringPtrOutput {
 // Redirect URI registered in Google OAuth app. Must match Dex's callback URL.
 func (o GoogleConnectorOutput) RedirectUri() pulumi.StringOutput {
 	return o.ApplyT(func(v *GoogleConnector) pulumi.StringOutput { return v.RedirectUri }).(pulumi.StringOutput)
+}
+
+// OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath).
+func (o GoogleConnectorOutput) Scopes() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *GoogleConnector) pulumi.StringArrayOutput { return v.Scopes }).(pulumi.StringArrayOutput)
 }
 
 // Path to Google service account JSON file. Required for group-based access control.

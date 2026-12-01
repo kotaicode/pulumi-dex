@@ -25,10 +25,12 @@ class GoogleConnectorArgs:
                  name: pulumi.Input[_builtins.str],
                  redirect_uri: pulumi.Input[_builtins.str],
                  domain_to_admin_email: pulumi.Input[Optional[Mapping[str, pulumi.Input[_builtins.str]]]] = None,
+                 fetch_transitive_group_membership: pulumi.Input[Optional[_builtins.bool]] = None,
                  grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  hosted_domains: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  prompt_type: pulumi.Input[Optional[_builtins.str]] = None,
+                 scopes: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  service_account_file_path: pulumi.Input[Optional[_builtins.str]] = None):
         """
         The set of arguments for constructing a GoogleConnector resource.
@@ -39,10 +41,12 @@ class GoogleConnectorArgs:
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in Google OAuth app. Must match Dex's callback URL.
         :param pulumi.Input[Mapping[str, pulumi.Input[_builtins.str]]] domain_to_admin_email: Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
+        :param pulumi.Input[_builtins.bool] fetch_transitive_group_membership: If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] groups: List of Google Groups. Only users in these groups will be allowed to authenticate.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] hosted_domains: List of Google Workspace domains. Only users with email addresses in these domains will be allowed to authenticate.
         :param pulumi.Input[_builtins.str] prompt_type: OAuth prompt type. Valid values: 'consent' (default) or 'select_account'.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] scopes: OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath).
         :param pulumi.Input[_builtins.str] service_account_file_path: Path to Google service account JSON file. Required for group-based access control.
         """
         pulumi.set(__self__, "client_id", client_id)
@@ -52,6 +56,8 @@ class GoogleConnectorArgs:
         pulumi.set(__self__, "redirect_uri", redirect_uri)
         if domain_to_admin_email is not None:
             pulumi.set(__self__, "domain_to_admin_email", domain_to_admin_email)
+        if fetch_transitive_group_membership is not None:
+            pulumi.set(__self__, "fetch_transitive_group_membership", fetch_transitive_group_membership)
         if grant_types is not None:
             pulumi.set(__self__, "grant_types", grant_types)
         if groups is not None:
@@ -60,6 +66,8 @@ class GoogleConnectorArgs:
             pulumi.set(__self__, "hosted_domains", hosted_domains)
         if prompt_type is not None:
             pulumi.set(__self__, "prompt_type", prompt_type)
+        if scopes is not None:
+            pulumi.set(__self__, "scopes", scopes)
         if service_account_file_path is not None:
             pulumi.set(__self__, "service_account_file_path", service_account_file_path)
 
@@ -136,6 +144,18 @@ class GoogleConnectorArgs:
         pulumi.set(self, "domain_to_admin_email", value)
 
     @_builtins.property
+    @pulumi.getter(name="fetchTransitiveGroupMembership")
+    def fetch_transitive_group_membership(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false.
+        """
+        return pulumi.get(self, "fetch_transitive_group_membership")
+
+    @fetch_transitive_group_membership.setter
+    def fetch_transitive_group_membership(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "fetch_transitive_group_membership", value)
+
+    @_builtins.property
     @pulumi.getter(name="grantTypes")
     def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
         """
@@ -184,6 +204,18 @@ class GoogleConnectorArgs:
         pulumi.set(self, "prompt_type", value)
 
     @_builtins.property
+    @pulumi.getter
+    def scopes(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath).
+        """
+        return pulumi.get(self, "scopes")
+
+    @scopes.setter
+    def scopes(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "scopes", value)
+
+    @_builtins.property
     @pulumi.getter(name="serviceAccountFilePath")
     def service_account_file_path(self) -> pulumi.Input[Optional[_builtins.str]]:
         """
@@ -206,12 +238,14 @@ class GoogleConnector(pulumi.CustomResource):
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  domain_to_admin_email: pulumi.Input[Optional[Mapping[str, pulumi.Input[_builtins.str]]]] = None,
+                 fetch_transitive_group_membership: pulumi.Input[Optional[_builtins.bool]] = None,
                  grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  hosted_domains: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  prompt_type: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
+                 scopes: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  service_account_file_path: pulumi.Input[Optional[_builtins.str]] = None,
                  __props__=None):
         """
@@ -223,12 +257,14 @@ class GoogleConnector(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] client_secret: Google OAuth client secret.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the Google connector.
         :param pulumi.Input[Mapping[str, pulumi.Input[_builtins.str]]] domain_to_admin_email: Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
+        :param pulumi.Input[_builtins.bool] fetch_transitive_group_membership: If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] groups: List of Google Groups. Only users in these groups will be allowed to authenticate.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] hosted_domains: List of Google Workspace domains. Only users with email addresses in these domains will be allowed to authenticate.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] prompt_type: OAuth prompt type. Valid values: 'consent' (default) or 'select_account'.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in Google OAuth app. Must match Dex's callback URL.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] scopes: OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath).
         :param pulumi.Input[_builtins.str] service_account_file_path: Path to Google service account JSON file. Required for group-based access control.
         """
         ...
@@ -259,12 +295,14 @@ class GoogleConnector(pulumi.CustomResource):
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
                  domain_to_admin_email: pulumi.Input[Optional[Mapping[str, pulumi.Input[_builtins.str]]]] = None,
+                 fetch_transitive_group_membership: pulumi.Input[Optional[_builtins.bool]] = None,
                  grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  hosted_domains: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  prompt_type: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
+                 scopes: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  service_account_file_path: pulumi.Input[Optional[_builtins.str]] = None,
                  __props__=None):
         opts = pulumi.ResourceOptions.merge(_utilities.get_resource_opts_defaults(), opts)
@@ -285,6 +323,7 @@ class GoogleConnector(pulumi.CustomResource):
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
             __props__.__dict__["domain_to_admin_email"] = domain_to_admin_email
+            __props__.__dict__["fetch_transitive_group_membership"] = fetch_transitive_group_membership
             __props__.__dict__["grant_types"] = grant_types
             __props__.__dict__["groups"] = groups
             __props__.__dict__["hosted_domains"] = hosted_domains
@@ -295,6 +334,7 @@ class GoogleConnector(pulumi.CustomResource):
             if redirect_uri is None and not opts.urn:
                 raise TypeError("Missing required property 'redirect_uri'")
             __props__.__dict__["redirect_uri"] = redirect_uri
+            __props__.__dict__["scopes"] = scopes
             __props__.__dict__["service_account_file_path"] = service_account_file_path
         secret_opts = pulumi.ResourceOptions(additional_secret_outputs=["clientSecret"])
         opts = pulumi.ResourceOptions.merge(opts, secret_opts)
@@ -326,12 +366,14 @@ class GoogleConnector(pulumi.CustomResource):
         __props__.__dict__["client_secret"] = None
         __props__.__dict__["connector_id"] = None
         __props__.__dict__["domain_to_admin_email"] = None
+        __props__.__dict__["fetch_transitive_group_membership"] = None
         __props__.__dict__["grant_types"] = None
         __props__.__dict__["groups"] = None
         __props__.__dict__["hosted_domains"] = None
         __props__.__dict__["name"] = None
         __props__.__dict__["prompt_type"] = None
         __props__.__dict__["redirect_uri"] = None
+        __props__.__dict__["scopes"] = None
         __props__.__dict__["service_account_file_path"] = None
         return GoogleConnector(resource_name, opts=opts, __props__=__props__)
 
@@ -372,6 +414,14 @@ class GoogleConnector(pulumi.CustomResource):
         Map of domain names to admin email addresses. Used for group lookups in Google Workspace.
         """
         return pulumi.get(self, "domain_to_admin_email")
+
+    @_builtins.property
+    @pulumi.getter(name="fetchTransitiveGroupMembership")
+    def fetch_transitive_group_membership(self) -> pulumi.Output[Optional[_builtins.bool]]:
+        """
+        If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false.
+        """
+        return pulumi.get(self, "fetch_transitive_group_membership")
 
     @_builtins.property
     @pulumi.getter(name="grantTypes")
@@ -420,6 +470,14 @@ class GoogleConnector(pulumi.CustomResource):
         Redirect URI registered in Google OAuth app. Must match Dex's callback URL.
         """
         return pulumi.get(self, "redirect_uri")
+
+    @_builtins.property
+    @pulumi.getter
+    def scopes(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath).
+        """
+        return pulumi.get(self, "scopes")
 
     @_builtins.property
     @pulumi.getter(name="serviceAccountFilePath")

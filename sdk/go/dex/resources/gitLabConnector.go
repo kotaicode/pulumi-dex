@@ -24,16 +24,20 @@ type GitLabConnector struct {
 	ClientSecret pulumi.StringOutput `pulumi:"clientSecret"`
 	// Unique identifier for the GitLab connector.
 	ConnectorId pulumi.StringOutput `pulumi:"connectorId"`
-	// If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+	// If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
 	GetGroupsPermission pulumi.BoolPtrOutput `pulumi:"getGroupsPermission"`
 	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 	GrantTypes pulumi.StringArrayOutput `pulumi:"grantTypes"`
 	// List of GitLab group names. Only users in these groups will be allowed to authenticate.
 	Groups pulumi.StringArrayOutput `pulumi:"groups"`
+	// If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
+	InheritedGroups pulumi.BoolPtrOutput `pulumi:"inheritedGroups"`
 	// Human-readable name for the connector, displayed to users during login.
 	Name pulumi.StringOutput `pulumi:"name"`
 	// Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
 	RedirectUri pulumi.StringOutput `pulumi:"redirectUri"`
+	// PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
+	RootCaPem pulumi.StringPtrOutput `pulumi:"rootCaPem"`
 	// If true, use GitLab username as the user ID. Defaults to false.
 	UseLoginAsID pulumi.BoolPtrOutput `pulumi:"useLoginAsID"`
 }
@@ -118,16 +122,20 @@ type gitLabConnectorArgs struct {
 	ClientSecret string `pulumi:"clientSecret"`
 	// Unique identifier for the GitLab connector.
 	ConnectorId string `pulumi:"connectorId"`
-	// If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+	// If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
 	GetGroupsPermission *bool `pulumi:"getGroupsPermission"`
 	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 	GrantTypes []string `pulumi:"grantTypes"`
 	// List of GitLab group names. Only users in these groups will be allowed to authenticate.
 	Groups []string `pulumi:"groups"`
+	// If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
+	InheritedGroups *bool `pulumi:"inheritedGroups"`
 	// Human-readable name for the connector, displayed to users during login.
 	Name string `pulumi:"name"`
 	// Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
 	RedirectUri string `pulumi:"redirectUri"`
+	// PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
+	RootCaPem *string `pulumi:"rootCaPem"`
 	// If true, use GitLab username as the user ID. Defaults to false.
 	UseLoginAsID *bool `pulumi:"useLoginAsID"`
 }
@@ -142,16 +150,20 @@ type GitLabConnectorArgs struct {
 	ClientSecret pulumi.StringInput
 	// Unique identifier for the GitLab connector.
 	ConnectorId pulumi.StringInput
-	// If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+	// If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
 	GetGroupsPermission pulumi.BoolPtrInput
 	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 	GrantTypes pulumi.StringArrayInput
 	// List of GitLab group names. Only users in these groups will be allowed to authenticate.
 	Groups pulumi.StringArrayInput
+	// If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
+	InheritedGroups pulumi.BoolPtrInput
 	// Human-readable name for the connector, displayed to users during login.
 	Name pulumi.StringInput
 	// Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
 	RedirectUri pulumi.StringInput
+	// PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
+	RootCaPem pulumi.StringPtrInput
 	// If true, use GitLab username as the user ID. Defaults to false.
 	UseLoginAsID pulumi.BoolPtrInput
 }
@@ -263,7 +275,7 @@ func (o GitLabConnectorOutput) ConnectorId() pulumi.StringOutput {
 	return o.ApplyT(func(v *GitLabConnector) pulumi.StringOutput { return v.ConnectorId }).(pulumi.StringOutput)
 }
 
-// If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+// If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
 func (o GitLabConnectorOutput) GetGroupsPermission() pulumi.BoolPtrOutput {
 	return o.ApplyT(func(v *GitLabConnector) pulumi.BoolPtrOutput { return v.GetGroupsPermission }).(pulumi.BoolPtrOutput)
 }
@@ -278,6 +290,11 @@ func (o GitLabConnectorOutput) Groups() pulumi.StringArrayOutput {
 	return o.ApplyT(func(v *GitLabConnector) pulumi.StringArrayOutput { return v.Groups }).(pulumi.StringArrayOutput)
 }
 
+// If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
+func (o GitLabConnectorOutput) InheritedGroups() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *GitLabConnector) pulumi.BoolPtrOutput { return v.InheritedGroups }).(pulumi.BoolPtrOutput)
+}
+
 // Human-readable name for the connector, displayed to users during login.
 func (o GitLabConnectorOutput) Name() pulumi.StringOutput {
 	return o.ApplyT(func(v *GitLabConnector) pulumi.StringOutput { return v.Name }).(pulumi.StringOutput)
@@ -286,6 +303,11 @@ func (o GitLabConnectorOutput) Name() pulumi.StringOutput {
 // Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
 func (o GitLabConnectorOutput) RedirectUri() pulumi.StringOutput {
 	return o.ApplyT(func(v *GitLabConnector) pulumi.StringOutput { return v.RedirectUri }).(pulumi.StringOutput)
+}
+
+// PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
+func (o GitLabConnectorOutput) RootCaPem() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *GitLabConnector) pulumi.StringPtrOutput { return v.RootCaPem }).(pulumi.StringPtrOutput)
 }
 
 // If true, use GitLab username as the user ID. Defaults to false.

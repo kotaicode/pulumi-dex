@@ -99,7 +99,7 @@ The provider reads no environment variables. To take connection settings from th
 | 0.13.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP |
 | 0.12.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest) |
 
-Every resource, including `LdapConnector`, works on both lines unless noted here: `LocalUser.groups` needs Dex v2.46 (Dex v2.45 would drop the groups silently, so the provider refuses them there), and so does `LdapConnector` with more than one `userSearch.usernameAttributes` entry (Dex v2.45 would store the list and then fail every login). `Client.allowedConnectors` and `grantTypes` on connectors need Dex v2.46 too; see [Restricting Access](#restricting-access). So do the client's session and logout settings (`refreshTokenLifetime`, `postLogoutRedirectUris`, `backchannelLogoutUri`, `ssoSharedWith`), which also need sessions turned on in Dex; see [Sessions and Logout](#sessions-and-logout). On the generic `Connector`, `oidcConfig.providerDiscoveryOverrides.userInfoUrl` and `endSessionUrl` need Dex v2.46 as well; see [`dex.Connector`](#dexconnector). When it connects, the provider asks Dex for its version (Dex v2.45 reports API version 3, v2.46 API version 4). A feature that needs a newer Dex is refused with a message naming the required version; if the version cannot be determined, such features are refused too, with the underlying error. For a Dex outside the supported lines, the provider prints a warning, and existing resources keep working. CI runs a lifecycle suite (create, refresh, preview without changes, update, delete) against a real Dex of each line; to run it locally against your own Dex, see `provider/pkg/provider/resources/live_dex_test.go`.
+Every resource, including `LdapConnector`, works on both lines unless noted here: `LocalUser.groups` needs Dex v2.46 (Dex v2.45 would drop the groups silently, so the provider refuses them there), and so does `LdapConnector` with more than one `userSearch.usernameAttributes` entry (Dex v2.45 would store the list and then fail every login). `Client.allowedConnectors` and `grantTypes` on connectors need Dex v2.46 too; see [Restricting Access](#restricting-access). So do the client's session and logout settings (`refreshTokenLifetime`, `postLogoutRedirectUris`, `backchannelLogoutUri`, `ssoSharedWith`), which also need sessions turned on in Dex; see [Sessions and Logout](#sessions-and-logout). On the generic `Connector`, `oidcConfig.providerDiscoveryOverrides.userInfoUrl` and `endSessionUrl` need Dex v2.46 as well; see [`dex.Connector`](#dexconnector). So does `GitLabConnector.inheritedGroups: true`. When it connects, the provider asks Dex for its version (Dex v2.45 reports API version 3, v2.46 API version 4). A feature that needs a newer Dex is refused with a message naming the required version; if the version cannot be determined, such features are refused too, with the underlying error. For a Dex outside the supported lines, the provider prints a warning, and existing resources keep working. CI runs a lifecycle suite (create, refresh, preview without changes, update, delete) against a real Dex of each line; to run it locally against your own Dex, see `provider/pkg/provider/resources/live_dex_test.go`.
 
 The provider needs **Pulumi CLI 3.89.0 or later**. A preview compares the program with the inputs the provider last applied, not with the outputs read from Dex. The Pulumi engine sends those old inputs to Diff and Update since 3.74.0 ([pulumi/pulumi#13139](https://github.com/pulumi/pulumi/pull/13139)) and to Delete since 3.89.0 ([pulumi/pulumi#14051](https://github.com/pulumi/pulumi/pull/14051)); the provider framework uses them only when the engine announces both. With an older CLI, it compares with the outputs instead, so every output without a matching input shows up as a change in every preview: a client secret that Dex generated, and an access restriction or session setting set directly in Dex while the program leaves the field out. Tested with Pulumi CLI 3.278.0.
 
@@ -184,8 +184,12 @@ const gitlabConnector = new dex.GitLabConnector("gitlab", {
     groups: ["my-group"], // Optional: groups whitelist
     useLoginAsID: false, // Optional: use username as ID instead of internal ID
     getGroupsPermission: false, // Optional: include group permissions in groups claim
+    // inheritedGroups: true, // Optional, Dex v2.46+: include groups inherited from parent groups
+    // rootCaPem: fs.readFileSync("gitlab-ca.pem", "utf8"), // Optional: CA for a self-hosted instance
 }, { provider });
 ```
+
+`inheritedGroups` makes Dex read group names from GitLab's `/api/v4/groups`, so groups the user belongs to through a parent group count too. Dex then also requests GitLab's `read_api` scope when it asks for groups, so the GitLab application must allow `read_api`. It needs Dex v2.46; on Dex v2.45, which ignores it, the provider refuses `inheritedGroups: true`. `rootCaPem` is PEM text that the provider sends base64-encoded as Dex's `rootCAData`; Dex trusts it in addition to the system roots, and preview fails if it holds no certificate.
 
 ### GitHub Connector
 
@@ -229,8 +233,12 @@ const googleConnector = new dex.GoogleConnector("google", {
     //     "*": "super-user@example.com",
     //     "my-domain.com": "super-user@my-domain.com"
     // },
+    // fetchTransitiveGroupMembership: true, // Optional: include groups of groups
+    // scopes: ["profile", "email", "groups"], // Optional: requested after "openid"
 }, { provider });
 ```
+
+`scopes` replaces Dex's default `profile` and `email`; Dex always requests `openid` first. With `groups` among them, Dex reads the user's groups through the directory service, which needs `serviceAccountFilePath` and `domainToAdminEmail`. `fetchTransitiveGroupMembership` also adds groups the user belongs to through other groups.
 
 ### Password Login (LocalConnector)
 

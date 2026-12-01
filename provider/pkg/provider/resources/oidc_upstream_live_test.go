@@ -87,7 +87,7 @@ func requireEnv(t *testing.T, names ...string) map[string]string {
 		vars[name] = os.Getenv(name)
 		if vars[name] == "" {
 			if os.Getenv("CI") == "true" {
-				t.Fatalf("the upstream OIDC tests need %s", name)
+				t.Fatalf("this test needs %s", name)
 			}
 			t.Skipf("%s is not set", name)
 		}

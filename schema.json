@@ -1271,7 +1271,7 @@
         },
         "getGroupsPermission": {
           "type": "boolean",
-          "description": "If true, request 'read_api' scope to fetch group memberships. Defaults to false."
+          "description": "If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false."
         },
         "grantTypes": {
           "type": "array",
@@ -1287,6 +1287,10 @@
           },
           "description": "List of GitLab group names. Only users in these groups will be allowed to authenticate."
         },
+        "inheritedGroups": {
+          "type": "boolean",
+          "description": "If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later."
+        },
         "name": {
           "type": "string",
           "description": "Human-readable name for the connector, displayed to users during login."
@@ -1294,6 +1298,10 @@
         "redirectUri": {
           "type": "string",
           "description": "Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL."
+        },
+        "rootCaPem": {
+          "type": "string",
+          "description": "PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots."
         },
         "useLoginAsID": {
           "type": "boolean",
@@ -1328,7 +1336,7 @@
         },
         "getGroupsPermission": {
           "type": "boolean",
-          "description": "If true, request 'read_api' scope to fetch group memberships. Defaults to false."
+          "description": "If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false."
         },
         "grantTypes": {
           "type": "array",
@@ -1344,6 +1352,10 @@
           },
           "description": "List of GitLab group names. Only users in these groups will be allowed to authenticate."
         },
+        "inheritedGroups": {
+          "type": "boolean",
+          "description": "If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later."
+        },
         "name": {
           "type": "string",
           "description": "Human-readable name for the connector, displayed to users during login."
@@ -1351,6 +1363,10 @@
         "redirectUri": {
           "type": "string",
           "description": "Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL."
+        },
+        "rootCaPem": {
+          "type": "string",
+          "description": "PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots."
         },
         "useLoginAsID": {
           "type": "boolean",
@@ -1389,6 +1405,10 @@
           },
           "description": "Map of domain names to admin email addresses. Used for group lookups in Google Workspace."
         },
+        "fetchTransitiveGroupMembership": {
+          "type": "boolean",
+          "description": "If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false."
+        },
         "grantTypes": {
           "type": "array",
           "items": {
@@ -1421,6 +1441,13 @@
         "redirectUri": {
           "type": "string",
           "description": "Redirect URI registered in Google OAuth app. Must match Dex's callback URL."
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath)."
         },
         "serviceAccountFilePath": {
           "type": "string",
@@ -1456,6 +1483,10 @@
           },
           "description": "Map of domain names to admin email addresses. Used for group lookups in Google Workspace."
         },
+        "fetchTransitiveGroupMembership": {
+          "type": "boolean",
+          "description": "If true, Dex also adds the groups the user belongs to through other groups. Needs the directory service. Defaults to false."
+        },
         "grantTypes": {
           "type": "array",
           "items": {
@@ -1488,6 +1519,13 @@
         "redirectUri": {
           "type": "string",
           "description": "Redirect URI registered in Google OAuth app. Must match Dex's callback URL."
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath)."
         },
         "serviceAccountFilePath": {
           "type": "string",

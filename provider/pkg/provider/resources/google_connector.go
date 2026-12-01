@@ -15,16 +15,18 @@ import (
 
 // GoogleConnectorArgs defines inputs for GoogleConnector.
 type GoogleConnectorArgs struct {
-	ConnectorId            string            `pulumi:"connectorId" provider:"replaceOnChanges"`
-	Name                   string            `pulumi:"name"`
-	ClientId               string            `pulumi:"clientId"`
-	ClientSecret           string            `pulumi:"clientSecret" provider:"secret"` //nolint:gosec // G117: Intentionally exported secret field for Pulumi provider
-	RedirectUri            string            `pulumi:"redirectUri"`
-	PromptType             *string           `pulumi:"promptType,optional"`
-	HostedDomains          []string          `pulumi:"hostedDomains,optional"`
-	Groups                 []string          `pulumi:"groups,optional"`
-	ServiceAccountFilePath *string           `pulumi:"serviceAccountFilePath,optional"`
-	DomainToAdminEmail     map[string]string `pulumi:"domainToAdminEmail,optional"`
+	ConnectorId                    string            `pulumi:"connectorId" provider:"replaceOnChanges"`
+	Name                           string            `pulumi:"name"`
+	ClientId                       string            `pulumi:"clientId"`
+	ClientSecret                   string            `pulumi:"clientSecret" provider:"secret"` //nolint:gosec // G117: Intentionally exported secret field for Pulumi provider
+	RedirectUri                    string            `pulumi:"redirectUri"`
+	PromptType                     *string           `pulumi:"promptType,optional"`
+	HostedDomains                  []string          `pulumi:"hostedDomains,optional"`
+	Groups                         []string          `pulumi:"groups,optional"`
+	ServiceAccountFilePath         *string           `pulumi:"serviceAccountFilePath,optional"`
+	DomainToAdminEmail             map[string]string `pulumi:"domainToAdminEmail,optional"`
+	Scopes                         []string          `pulumi:"scopes,optional"`
+	FetchTransitiveGroupMembership *bool             `pulumi:"fetchTransitiveGroupMembership,optional"`
 
 	ConnectorGrantTypes
 }
@@ -54,6 +56,10 @@ func (c *GoogleConnectorArgs) Annotate(a infer.Annotator) {
 	a.Describe(&c.Groups, "List of Google Groups. Only users in these groups will be allowed to authenticate.")
 	a.Describe(&c.ServiceAccountFilePath, "Path to Google service account JSON file. Required for group-based access control.")
 	a.Describe(&c.DomainToAdminEmail, "Map of domain names to admin email addresses. Used for group lookups in Google Workspace.")
+	a.Describe(&c.Scopes, "OAuth scopes Dex requests from Google, after 'openid'. Defaults to 'profile' and 'email'. "+
+		"With 'groups', Dex reads the user's groups through the directory service (see serviceAccountFilePath).")
+	a.Describe(&c.FetchTransitiveGroupMembership, "If true, Dex also adds the groups the user belongs to through other groups. "+
+		"Needs the directory service. Defaults to false.")
 }
 
 // Annotate provides schema metadata for GoogleConnectorState.
@@ -123,6 +129,12 @@ func encodeGoogleConfig(args GoogleConnectorArgs) ([]byte, error) {
 	if len(args.DomainToAdminEmail) > 0 {
 		googleConfig["domainToAdminEmail"] = args.DomainToAdminEmail
 	}
+	if len(args.Scopes) > 0 {
+		googleConfig["scopes"] = args.Scopes
+	}
+	if args.FetchTransitiveGroupMembership != nil {
+		googleConfig["fetchTransitiveGroupMembership"] = *args.FetchTransitiveGroupMembership
+	}
 
 	configBytes, err := json.Marshal(googleConfig)
 	if err != nil {
@@ -138,16 +150,18 @@ func decodeGoogleConfig(found *api.Connector, _ GoogleConnectorArgs) (GoogleConn
 	}
 
 	args := GoogleConnectorArgs{
-		ConnectorId:            found.Id,
-		Name:                   found.Name,
-		ClientId:               conf.str("clientID"),
-		ClientSecret:           conf.str("clientSecret"),
-		RedirectUri:            conf.str("redirectURI"),
-		PromptType:             conf.strPtr("promptType"),
-		HostedDomains:          conf.strList("hostedDomains"),
-		Groups:                 conf.strList("groups"),
-		ServiceAccountFilePath: conf.strPtr("serviceAccountFilePath"),
-		DomainToAdminEmail:     conf.strMap("domainToAdminEmail"),
+		ConnectorId:                    found.Id,
+		Name:                           found.Name,
+		ClientId:                       conf.str("clientID"),
+		ClientSecret:                   conf.str("clientSecret"),
+		RedirectUri:                    conf.str("redirectURI"),
+		PromptType:                     conf.strPtr("promptType"),
+		HostedDomains:                  conf.strList("hostedDomains"),
+		Groups:                         conf.strList("groups"),
+		ServiceAccountFilePath:         conf.strPtr("serviceAccountFilePath"),
+		DomainToAdminEmail:             conf.strMap("domainToAdminEmail"),
+		Scopes:                         conf.strList("scopes"),
+		FetchTransitiveGroupMembership: conf.boolPtr("fetchTransitiveGroupMembership"),
 	}
 	return args, conf.Err()
 }

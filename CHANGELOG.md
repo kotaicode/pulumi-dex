@@ -26,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `newGroupFromClaims` entry needs a claim. Preview warns about a `userInfoUrl` without
   `getUserInfo: true`, which Dex does not call, and about `pkceChallenge: plain`, with which Dex
   sends no PKCE code challenge.
+- `inheritedGroups` and `rootCaPem` on `GitLabConnector`. `inheritedGroups` (Dex v2.46 or later)
+  includes groups inherited from parent groups; Dex then requests GitLab's `read_api` scope. On Dex
+  v2.45, preview refuses `inheritedGroups: true`. `rootCaPem` is sent base64-encoded as Dex's
+  `rootCAData`; preview fails if it holds no certificate.
+- `scopes` and `fetchTransitiveGroupMembership` on `GoogleConnector`.
+
+### Fixed
+- The description of `GitLabConnector.getGroupsPermission`: it adds the user's role in each group to
+  the groups claim (for example `group:owner`); it does not request the `read_api` scope.
 
 ### Deprecated
 - `oidcConfig.insecureIssuer` on `Connector`. Dex has no such setting in any version, so it never had

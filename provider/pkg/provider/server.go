@@ -53,6 +53,9 @@ var (
 	// ignores them, so it would keep using the discovered endpoints.
 	ConnectorOIDCUserInfoURL   = Feature{Name: "Connector.oidcConfig.providerDiscoveryOverrides.userInfoUrl", MinAPI: 4, MinServer: "v2.46"}
 	ConnectorOIDCEndSessionURL = Feature{Name: "Connector.oidcConfig.providerDiscoveryOverrides.endSessionUrl", MinAPI: 4, MinServer: "v2.46"}
+	// GitLabInheritedGroups is the GitLab connector's inheritedGroups, added in
+	// Dex v2.46.0. Dex v2.45 ignores it, so users would lose inherited groups.
+	GitLabInheritedGroups = Feature{Name: "GitLabConnector.inheritedGroups", MinAPI: 4, MinServer: "v2.46"}
 )
 
 // Supported Dex lines: v2.45 (API 3) and v2.46 (API 4).
