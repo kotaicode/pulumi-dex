@@ -23,7 +23,7 @@ __all__ = [
 
 @pulumi.output_type
 class GetClientResult:
-    def __init__(__self__, allowed_connectors=None, backchannel_logout_uri=None, client_id=None, logo_url=None, name=None, post_logout_redirect_uris=None, public=None, redirect_uris=None, refresh_token_lifetime=None, secret=None, trusted_peers=None):
+    def __init__(__self__, allowed_connectors=None, backchannel_logout_uri=None, client_id=None, logo_url=None, name=None, post_logout_redirect_uris=None, public=None, redirect_uris=None, refresh_token_lifetime=None, secret=None, sso_shared_with=None, trusted_peers=None):
         if allowed_connectors and not isinstance(allowed_connectors, list):
             raise TypeError("Expected argument 'allowed_connectors' to be a list")
         pulumi.set(__self__, "allowed_connectors", allowed_connectors)
@@ -54,6 +54,9 @@ class GetClientResult:
         if secret and not isinstance(secret, str):
             raise TypeError("Expected argument 'secret' to be a str")
         pulumi.set(__self__, "secret", secret)
+        if sso_shared_with and not isinstance(sso_shared_with, list):
+            raise TypeError("Expected argument 'sso_shared_with' to be a list")
+        pulumi.set(__self__, "sso_shared_with", sso_shared_with)
         if trusted_peers and not isinstance(trusted_peers, list):
             raise TypeError("Expected argument 'trusted_peers' to be a list")
         pulumi.set(__self__, "trusted_peers", trusted_peers)
@@ -139,6 +142,14 @@ class GetClientResult:
         return pulumi.get(self, "secret")
 
     @_builtins.property
+    @pulumi.getter(name="ssoSharedWith")
+    def sso_shared_with(self) -> Sequence[_builtins.str]:
+        """
+        Client IDs that may reuse this client's browser sessions; "*" means every client. Empty when the client has no list, and then Dex's sessions.ssoSharedWithDefault applies. Always empty on Dex v2.45.
+        """
+        return pulumi.get(self, "sso_shared_with")
+
+    @_builtins.property
     @pulumi.getter(name="trustedPeers")
     def trusted_peers(self) -> Sequence[_builtins.str]:
         """
@@ -163,6 +174,7 @@ class AwaitableGetClientResult(GetClientResult):
             redirect_uris=self.redirect_uris,
             refresh_token_lifetime=self.refresh_token_lifetime,
             secret=self.secret,
+            sso_shared_with=self.sso_shared_with,
             trusted_peers=self.trusted_peers)
 
 
@@ -189,6 +201,7 @@ def get_client(id: Optional[_builtins.str] = None,
         redirect_uris=pulumi.get(__ret__, 'redirect_uris'),
         refresh_token_lifetime=pulumi.get(__ret__, 'refresh_token_lifetime'),
         secret=pulumi.get(__ret__, 'secret'),
+        sso_shared_with=pulumi.get(__ret__, 'sso_shared_with'),
         trusted_peers=pulumi.get(__ret__, 'trusted_peers'))
 def get_client_output(id: pulumi.Input[Optional[_builtins.str]] = None,
                       opts: Optional[Union[pulumi.InvokeOptions, pulumi.InvokeOutputOptions]] = None) -> pulumi.Output[GetClientResult]:
@@ -212,4 +225,5 @@ def get_client_output(id: pulumi.Input[Optional[_builtins.str]] = None,
         redirect_uris=pulumi.get(__response__, 'redirect_uris'),
         refresh_token_lifetime=pulumi.get(__response__, 'refresh_token_lifetime'),
         secret=pulumi.get(__response__, 'secret'),
+        sso_shared_with=pulumi.get(__response__, 'sso_shared_with'),
         trusted_peers=pulumi.get(__response__, 'trusted_peers')))

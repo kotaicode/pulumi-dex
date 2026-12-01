@@ -48,6 +48,8 @@ type LookupClientResult struct {
 	RefreshTokenLifetime string `pulumi:"refreshTokenLifetime"`
 	// Client secret.
 	Secret string `pulumi:"secret"`
+	// Client IDs that may reuse this client's browser sessions; "*" means every client. Empty when the client has no list, and then Dex's sessions.ssoSharedWithDefault applies. Always empty on Dex v2.45.
+	SsoSharedWith []string `pulumi:"ssoSharedWith"`
 	// Client IDs that may exchange tokens for this client.
 	TrustedPeers []string `pulumi:"trustedPeers"`
 }
@@ -128,6 +130,11 @@ func (o LookupClientResultOutput) RefreshTokenLifetime() pulumi.StringOutput {
 // Client secret.
 func (o LookupClientResultOutput) Secret() pulumi.StringOutput {
 	return o.ApplyT(func(v LookupClientResult) string { return v.Secret }).(pulumi.StringOutput)
+}
+
+// Client IDs that may reuse this client's browser sessions; "*" means every client. Empty when the client has no list, and then Dex's sessions.ssoSharedWithDefault applies. Always empty on Dex v2.45.
+func (o LookupClientResultOutput) SsoSharedWith() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v LookupClientResult) []string { return v.SsoSharedWith }).(pulumi.StringArrayOutput)
 }
 
 // Client IDs that may exchange tokens for this client.

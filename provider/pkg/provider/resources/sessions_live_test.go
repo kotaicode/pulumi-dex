@@ -605,3 +605,70 @@ func TestSessions_BackchannelLogoutUri(t *testing.T) {
 		t.Errorf("%d logout tokens in all, want 4: one for the client and three for the control", total)
 	}
 }
+
+// ssoSharedWith, on a Dex whose ssoSharedWithDefault is "none": after a login
+// to client A, client B's authorization skips the login form only when A
+// shares with B, or with "*".
+func TestSessions_SsoSharedWith(t *testing.T) {
+	env := sessionsEnvFrom(t)
+	a := env.newClient(t, "sso-a")
+	b := env.newClient(t, "sso-b")
+	d := env.newClient(t, "sso-d")
+	b.apply(t, nil)
+	d.apply(t, nil)
+
+	// skipsLogin logs in to source in a new browser and reports, per target,
+	// whether its authorization completed without the login form.
+	skipsLogin := func(t *testing.T, source string, targets ...string) map[string]bool {
+		t.Helper()
+		br := newBrowser(t, env.issuer)
+		br.login(t, source)
+		skipped := map[string]bool{}
+		for _, target := range targets {
+			code, shown := br.authorize(t, target, false)
+			if !shown {
+				br.exchange(t, target, code)
+			}
+			skipped[target] = !shown
+		}
+		return skipped
+	}
+
+	t.Run("A shares with B", func(t *testing.T) {
+		a.apply(t, map[string]property.Value{"ssoSharedWith": strs(b.id)})
+		if got := a.stored(t).GetSsoSharedWith(); strings.Join(got, ",") != b.id {
+			t.Fatalf("Dex stores %v", got)
+		}
+		if got := skipsLogin(t, a.id, b.id, d.id); !got[b.id] || got[d.id] {
+			t.Errorf("login form skipped: B %v (want true), D %v (want false)", got[b.id], got[d.id])
+		}
+	})
+
+	t.Run("A shares with someone else", func(t *testing.T) {
+		a.apply(t, map[string]property.Value{"ssoSharedWith": strs(d.id)})
+		if got := skipsLogin(t, a.id, b.id); got[b.id] {
+			t.Error("B skipped the login form although A no longer shares with it")
+		}
+	})
+
+	t.Run("A shares with every client", func(t *testing.T) {
+		a.apply(t, map[string]property.Value{"ssoSharedWith": strs("*")})
+		if got := skipsLogin(t, a.id, b.id, d.id); !got[b.id] || !got[d.id] {
+			t.Errorf("login form skipped: B %v, D %v; want both", got[b.id], got[d.id])
+		}
+		if got, _ := stringsOf(liveGetClient(t, env.s, a.id), "ssoSharedWith"); strings.Join(got, ",") != "*" {
+			t.Errorf("getClient: ssoSharedWith = %v", got)
+		}
+	})
+
+	t.Run("a client without the field", func(t *testing.T) {
+		plain := env.newClient(t, "sso-plain")
+		plain.apply(t, nil)
+		if got := plain.stored(t).GetSsoSharedWith(); len(got) != 0 {
+			t.Fatalf("a client without the field has %v in Dex", got)
+		}
+		if got := skipsLogin(t, plain.id, b.id); got[b.id] {
+			t.Error("B skipped the login form after a login to a client without ssoSharedWith")
+		}
+	})
+}

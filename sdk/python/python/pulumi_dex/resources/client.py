@@ -29,6 +29,7 @@ class ClientArgs:
                  public: pulumi.Input[Optional[_builtins.bool]] = None,
                  refresh_token_lifetime: pulumi.Input[Optional[_builtins.str]] = None,
                  secret: pulumi.Input[Optional[_builtins.str]] = None,
+                 sso_shared_with: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  trusted_peers: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None):
         """
         The set of arguments for constructing a Client resource.
@@ -43,6 +44,7 @@ class ClientArgs:
         :param pulumi.Input[_builtins.bool] public: If true, this client is a public client (e.g., mobile app) and does not require a client secret.
         :param pulumi.Input[_builtins.str] refresh_token_lifetime: How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
         :param pulumi.Input[_builtins.str] secret: Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] sso_shared_with: IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] trusted_peers: List of trusted peer client IDs that can exchange tokens with this client.
         """
         pulumi.set(__self__, "client_id", client_id)
@@ -62,6 +64,8 @@ class ClientArgs:
             pulumi.set(__self__, "refresh_token_lifetime", refresh_token_lifetime)
         if secret is not None:
             pulumi.set(__self__, "secret", secret)
+        if sso_shared_with is not None:
+            pulumi.set(__self__, "sso_shared_with", sso_shared_with)
         if trusted_peers is not None:
             pulumi.set(__self__, "trusted_peers", trusted_peers)
 
@@ -186,6 +190,18 @@ class ClientArgs:
         pulumi.set(self, "secret", value)
 
     @_builtins.property
+    @pulumi.getter(name="ssoSharedWith")
+    def sso_shared_with(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
+        """
+        return pulumi.get(self, "sso_shared_with")
+
+    @sso_shared_with.setter
+    def sso_shared_with(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "sso_shared_with", value)
+
+    @_builtins.property
     @pulumi.getter(name="trustedPeers")
     def trusted_peers(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
         """
@@ -214,6 +230,7 @@ class Client(pulumi.CustomResource):
                  redirect_uris: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  refresh_token_lifetime: pulumi.Input[Optional[_builtins.str]] = None,
                  secret: pulumi.Input[Optional[_builtins.str]] = None,
+                 sso_shared_with: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  trusted_peers: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  __props__=None):
         """
@@ -231,6 +248,7 @@ class Client(pulumi.CustomResource):
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] redirect_uris: List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
         :param pulumi.Input[_builtins.str] refresh_token_lifetime: How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
         :param pulumi.Input[_builtins.str] secret: Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] sso_shared_with: IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] trusted_peers: List of trusted peer client IDs that can exchange tokens with this client.
         """
         ...
@@ -267,6 +285,7 @@ class Client(pulumi.CustomResource):
                  redirect_uris: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  refresh_token_lifetime: pulumi.Input[Optional[_builtins.str]] = None,
                  secret: pulumi.Input[Optional[_builtins.str]] = None,
+                 sso_shared_with: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  trusted_peers: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  __props__=None):
         opts = pulumi.ResourceOptions.merge(_utilities.get_resource_opts_defaults(), opts)
@@ -293,6 +312,7 @@ class Client(pulumi.CustomResource):
             __props__.__dict__["redirect_uris"] = redirect_uris
             __props__.__dict__["refresh_token_lifetime"] = refresh_token_lifetime
             __props__.__dict__["secret"] = None if secret is None else pulumi.Output.secret(secret)
+            __props__.__dict__["sso_shared_with"] = sso_shared_with
             __props__.__dict__["trusted_peers"] = trusted_peers
             __props__.__dict__["created_at"] = None
         secret_opts = pulumi.ResourceOptions(additional_secret_outputs=["secret"])
@@ -332,6 +352,7 @@ class Client(pulumi.CustomResource):
         __props__.__dict__["redirect_uris"] = None
         __props__.__dict__["refresh_token_lifetime"] = None
         __props__.__dict__["secret"] = None
+        __props__.__dict__["sso_shared_with"] = None
         __props__.__dict__["trusted_peers"] = None
         return Client(resource_name, opts=opts, __props__=__props__)
 
@@ -428,6 +449,14 @@ class Client(pulumi.CustomResource):
         Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
         """
         return pulumi.get(self, "secret")
+
+    @_builtins.property
+    @pulumi.getter(name="ssoSharedWith")
+    def sso_shared_with(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
+        """
+        return pulumi.get(self, "sso_shared_with")
 
     @_builtins.property
     @pulumi.getter(name="trustedPeers")

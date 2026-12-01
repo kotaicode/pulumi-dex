@@ -635,6 +635,13 @@
           "description": "Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.",
           "secret": true
         },
+        "ssoSharedWith": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). \"*\" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault (\"none\" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file."
+        },
         "trustedPeers": {
           "type": "array",
           "items": {
@@ -699,6 +706,13 @@
           "type": "string",
           "description": "Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.",
           "secret": true
+        },
+        "ssoSharedWith": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). \"*\" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault (\"none\" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file."
         },
         "trustedPeers": {
           "type": "array",
@@ -1666,6 +1680,13 @@
             "secret": true,
             "type": "string"
           },
+          "ssoSharedWith": {
+            "description": "Client IDs that may reuse this client's browser sessions; \"*\" means every client. Empty when the client has no list, and then Dex's sessions.ssoSharedWithDefault applies. Always empty on Dex v2.45.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "trustedPeers": {
             "description": "Client IDs that may exchange tokens for this client.",
             "items": {
@@ -1685,7 +1706,8 @@
           "allowedConnectors",
           "postLogoutRedirectUris",
           "refreshTokenLifetime",
-          "backchannelLogoutUri"
+          "backchannelLogoutUri",
+          "ssoSharedWith"
         ],
         "type": "object"
       }
