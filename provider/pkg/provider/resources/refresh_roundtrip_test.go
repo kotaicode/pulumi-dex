@@ -128,6 +128,12 @@ func TestRefreshRoundTrip_isClean(t *testing.T) {
 			oidcConnector(map[string]property.Value{"extra": obj(map[string]property.Value{
 				"getuserinfo": property.New(true), "PromptType": str("login"),
 			})})},
+		{"GitLab, inheritedGroups and rootCaPem", tokenGitLabConnector, gitLabInputs(map[string]property.Value{
+			"inheritedGroups": property.New(false), "rootCaPem": str(testCAPEM(t)),
+		})},
+		{"Google, scopes and fetchTransitiveGroupMembership", tokenGoogleConnector, googleInputs(map[string]property.Value{
+			"scopes": strs("email", "groups"), "fetchTransitiveGroupMembership": property.New(true),
+		})},
 		{"Azure OIDC, minimal", "dex:resources:AzureOidcConnector",
 			oauth(map[string]property.Value{"tenantId": str("00000000-0000-0000-0000-000000000000")})},
 		{"Azure OIDC, explicit default userNameSource", "dex:resources:AzureOidcConnector",

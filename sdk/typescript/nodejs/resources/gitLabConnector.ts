@@ -61,7 +61,7 @@ export class GitLabConnector extends pulumi.CustomResource {
      */
     declare public readonly connectorId: pulumi.Output<string>;
     /**
-     * If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+     * If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
      */
     declare public readonly getGroupsPermission: pulumi.Output<boolean | undefined>;
     /**
@@ -73,6 +73,10 @@ export class GitLabConnector extends pulumi.CustomResource {
      */
     declare public readonly groups: pulumi.Output<string[] | undefined>;
     /**
+     * If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
+     */
+    declare public readonly inheritedGroups: pulumi.Output<boolean | undefined>;
+    /**
      * Human-readable name for the connector, displayed to users during login.
      */
     declare public readonly name: pulumi.Output<string>;
@@ -80,6 +84,10 @@ export class GitLabConnector extends pulumi.CustomResource {
      * Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
      */
     declare public readonly redirectUri: pulumi.Output<string>;
+    /**
+     * PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
+     */
+    declare public readonly rootCaPem: pulumi.Output<string | undefined>;
     /**
      * If true, use GitLab username as the user ID. Defaults to false.
      */
@@ -118,8 +126,10 @@ export class GitLabConnector extends pulumi.CustomResource {
             resourceInputs["getGroupsPermission"] = args?.getGroupsPermission;
             resourceInputs["grantTypes"] = args?.grantTypes;
             resourceInputs["groups"] = args?.groups;
+            resourceInputs["inheritedGroups"] = args?.inheritedGroups;
             resourceInputs["name"] = args?.name;
             resourceInputs["redirectUri"] = args?.redirectUri;
+            resourceInputs["rootCaPem"] = args?.rootCaPem;
             resourceInputs["useLoginAsID"] = args?.useLoginAsID;
         } else {
             resourceInputs["baseURL"] = undefined /*out*/;
@@ -129,8 +139,10 @@ export class GitLabConnector extends pulumi.CustomResource {
             resourceInputs["getGroupsPermission"] = undefined /*out*/;
             resourceInputs["grantTypes"] = undefined /*out*/;
             resourceInputs["groups"] = undefined /*out*/;
+            resourceInputs["inheritedGroups"] = undefined /*out*/;
             resourceInputs["name"] = undefined /*out*/;
             resourceInputs["redirectUri"] = undefined /*out*/;
+            resourceInputs["rootCaPem"] = undefined /*out*/;
             resourceInputs["useLoginAsID"] = undefined /*out*/;
         }
         opts = pulumi.mergeOptions(utilities.resourceOptsDefaults(), opts);
@@ -163,7 +175,7 @@ export interface GitLabConnectorArgs {
      */
     connectorId: pulumi.Input<string>;
     /**
-     * If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+     * If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
      */
     getGroupsPermission?: pulumi.Input<boolean | undefined>;
     /**
@@ -175,6 +187,10 @@ export interface GitLabConnectorArgs {
      */
     groups?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**
+     * If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
+     */
+    inheritedGroups?: pulumi.Input<boolean | undefined>;
+    /**
      * Human-readable name for the connector, displayed to users during login.
      */
     name: pulumi.Input<string>;
@@ -182,6 +198,10 @@ export interface GitLabConnectorArgs {
      * Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
      */
     redirectUri: pulumi.Input<string>;
+    /**
+     * PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
+     */
+    rootCaPem?: pulumi.Input<string | undefined>;
     /**
      * If true, use GitLab username as the user ID. Defaults to false.
      */

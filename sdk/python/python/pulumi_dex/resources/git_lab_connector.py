@@ -28,6 +28,8 @@ class GitLabConnectorArgs:
                  get_groups_permission: pulumi.Input[Optional[_builtins.bool]] = None,
                  grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 inherited_groups: pulumi.Input[Optional[_builtins.bool]] = None,
+                 root_ca_pem: pulumi.Input[Optional[_builtins.str]] = None,
                  use_login_as_id: pulumi.Input[Optional[_builtins.bool]] = None):
         """
         The set of arguments for constructing a GitLabConnector resource.
@@ -38,9 +40,11 @@ class GitLabConnectorArgs:
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
         :param pulumi.Input[_builtins.str] base_url: GitLab instance base URL. Defaults to 'https://gitlab.com' for GitLab.com.
-        :param pulumi.Input[_builtins.bool] get_groups_permission: If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+        :param pulumi.Input[_builtins.bool] get_groups_permission: If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] groups: List of GitLab group names. Only users in these groups will be allowed to authenticate.
+        :param pulumi.Input[_builtins.bool] inherited_groups: If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
+        :param pulumi.Input[_builtins.str] root_ca_pem: PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
         :param pulumi.Input[_builtins.bool] use_login_as_id: If true, use GitLab username as the user ID. Defaults to false.
         """
         pulumi.set(__self__, "client_id", client_id)
@@ -56,6 +60,10 @@ class GitLabConnectorArgs:
             pulumi.set(__self__, "grant_types", grant_types)
         if groups is not None:
             pulumi.set(__self__, "groups", groups)
+        if inherited_groups is not None:
+            pulumi.set(__self__, "inherited_groups", inherited_groups)
+        if root_ca_pem is not None:
+            pulumi.set(__self__, "root_ca_pem", root_ca_pem)
         if use_login_as_id is not None:
             pulumi.set(__self__, "use_login_as_id", use_login_as_id)
 
@@ -135,7 +143,7 @@ class GitLabConnectorArgs:
     @pulumi.getter(name="getGroupsPermission")
     def get_groups_permission(self) -> pulumi.Input[Optional[_builtins.bool]]:
         """
-        If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+        If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
         """
         return pulumi.get(self, "get_groups_permission")
 
@@ -168,6 +176,30 @@ class GitLabConnectorArgs:
         pulumi.set(self, "groups", value)
 
     @_builtins.property
+    @pulumi.getter(name="inheritedGroups")
+    def inherited_groups(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
+        """
+        return pulumi.get(self, "inherited_groups")
+
+    @inherited_groups.setter
+    def inherited_groups(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "inherited_groups", value)
+
+    @_builtins.property
+    @pulumi.getter(name="rootCaPem")
+    def root_ca_pem(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
+        """
+        return pulumi.get(self, "root_ca_pem")
+
+    @root_ca_pem.setter
+    def root_ca_pem(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "root_ca_pem", value)
+
+    @_builtins.property
     @pulumi.getter(name="useLoginAsID")
     def use_login_as_id(self) -> pulumi.Input[Optional[_builtins.bool]]:
         """
@@ -193,8 +225,10 @@ class GitLabConnector(pulumi.CustomResource):
                  get_groups_permission: pulumi.Input[Optional[_builtins.bool]] = None,
                  grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 inherited_groups: pulumi.Input[Optional[_builtins.bool]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
+                 root_ca_pem: pulumi.Input[Optional[_builtins.str]] = None,
                  use_login_as_id: pulumi.Input[Optional[_builtins.bool]] = None,
                  __props__=None):
         """
@@ -206,11 +240,13 @@ class GitLabConnector(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] client_id: GitLab OAuth application client ID.
         :param pulumi.Input[_builtins.str] client_secret: GitLab OAuth application client secret.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the GitLab connector.
-        :param pulumi.Input[_builtins.bool] get_groups_permission: If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+        :param pulumi.Input[_builtins.bool] get_groups_permission: If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] groups: List of GitLab group names. Only users in these groups will be allowed to authenticate.
+        :param pulumi.Input[_builtins.bool] inherited_groups: If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
+        :param pulumi.Input[_builtins.str] root_ca_pem: PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
         :param pulumi.Input[_builtins.bool] use_login_as_id: If true, use GitLab username as the user ID. Defaults to false.
         """
         ...
@@ -244,8 +280,10 @@ class GitLabConnector(pulumi.CustomResource):
                  get_groups_permission: pulumi.Input[Optional[_builtins.bool]] = None,
                  grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 inherited_groups: pulumi.Input[Optional[_builtins.bool]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
+                 root_ca_pem: pulumi.Input[Optional[_builtins.str]] = None,
                  use_login_as_id: pulumi.Input[Optional[_builtins.bool]] = None,
                  __props__=None):
         opts = pulumi.ResourceOptions.merge(_utilities.get_resource_opts_defaults(), opts)
@@ -269,12 +307,14 @@ class GitLabConnector(pulumi.CustomResource):
             __props__.__dict__["get_groups_permission"] = get_groups_permission
             __props__.__dict__["grant_types"] = grant_types
             __props__.__dict__["groups"] = groups
+            __props__.__dict__["inherited_groups"] = inherited_groups
             if name is None and not opts.urn:
                 raise TypeError("Missing required property 'name'")
             __props__.__dict__["name"] = name
             if redirect_uri is None and not opts.urn:
                 raise TypeError("Missing required property 'redirect_uri'")
             __props__.__dict__["redirect_uri"] = redirect_uri
+            __props__.__dict__["root_ca_pem"] = root_ca_pem
             __props__.__dict__["use_login_as_id"] = use_login_as_id
         secret_opts = pulumi.ResourceOptions(additional_secret_outputs=["clientSecret"])
         opts = pulumi.ResourceOptions.merge(opts, secret_opts)
@@ -309,8 +349,10 @@ class GitLabConnector(pulumi.CustomResource):
         __props__.__dict__["get_groups_permission"] = None
         __props__.__dict__["grant_types"] = None
         __props__.__dict__["groups"] = None
+        __props__.__dict__["inherited_groups"] = None
         __props__.__dict__["name"] = None
         __props__.__dict__["redirect_uri"] = None
+        __props__.__dict__["root_ca_pem"] = None
         __props__.__dict__["use_login_as_id"] = None
         return GitLabConnector(resource_name, opts=opts, __props__=__props__)
 
@@ -356,7 +398,7 @@ class GitLabConnector(pulumi.CustomResource):
     @pulumi.getter(name="getGroupsPermission")
     def get_groups_permission(self) -> pulumi.Output[Optional[_builtins.bool]]:
         """
-        If true, request 'read_api' scope to fetch group memberships. Defaults to false.
+        If true, Dex also adds the user's role in each group to the groups claim, as group:role (for example group:owner). Defaults to false.
         """
         return pulumi.get(self, "get_groups_permission")
 
@@ -377,6 +419,14 @@ class GitLabConnector(pulumi.CustomResource):
         return pulumi.get(self, "groups")
 
     @_builtins.property
+    @pulumi.getter(name="inheritedGroups")
+    def inherited_groups(self) -> pulumi.Output[Optional[_builtins.bool]]:
+        """
+        If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. Needs Dex v2.46 or later.
+        """
+        return pulumi.get(self, "inherited_groups")
+
+    @_builtins.property
     @pulumi.getter
     def name(self) -> pulumi.Output[_builtins.str]:
         """
@@ -391,6 +441,14 @@ class GitLabConnector(pulumi.CustomResource):
         Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.
         """
         return pulumi.get(self, "redirect_uri")
+
+    @_builtins.property
+    @pulumi.getter(name="rootCaPem")
+    def root_ca_pem(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. Dex trusts them in addition to the system roots.
+        """
+        return pulumi.get(self, "root_ca_pem")
 
     @_builtins.property
     @pulumi.getter(name="useLoginAsID")

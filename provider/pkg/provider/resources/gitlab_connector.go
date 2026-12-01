@@ -2,11 +2,17 @@ package resources
 
 import (
 	"context"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	api "github.com/dexidp/dex/api/v2"
+	p "github.com/pulumi/pulumi-go-provider"
 	"github.com/pulumi/pulumi-go-provider/infer"
+
+	"github.com/kotaicode/pulumi-dex/pkg/provider"
 )
 
 // ============================================================================
@@ -24,6 +30,8 @@ type GitLabConnectorArgs struct {
 	Groups              []string `pulumi:"groups,optional"`
 	UseLoginAsID        *bool    `pulumi:"useLoginAsID,optional"`
 	GetGroupsPermission *bool    `pulumi:"getGroupsPermission,optional"`
+	InheritedGroups     *bool    `pulumi:"inheritedGroups,optional"`
+	RootCaPem           *string  `pulumi:"rootCaPem,optional"`
 
 	ConnectorGrantTypes
 }
@@ -51,7 +59,13 @@ func (c *GitLabConnectorArgs) Annotate(a infer.Annotator) {
 	a.Describe(&c.RedirectUri, "Redirect URI registered in GitLab OAuth app. Must match Dex's callback URL.")
 	a.Describe(&c.Groups, "List of GitLab group names. Only users in these groups will be allowed to authenticate.")
 	a.Describe(&c.UseLoginAsID, "If true, use GitLab username as the user ID. Defaults to false.")
-	a.Describe(&c.GetGroupsPermission, "If true, request 'read_api' scope to fetch group memberships. Defaults to false.")
+	a.Describe(&c.GetGroupsPermission, "If true, Dex also adds the user's role in each group to the groups claim, as group:role "+
+		"(for example group:owner). Defaults to false.")
+	a.Describe(&c.InheritedGroups, "If true, Dex reads group names from GitLab's /api/v4/groups, so that groups the user belongs to "+
+		"through a parent group count too. Dex then also requests GitLab's read_api scope, which the GitLab application must allow. "+
+		"Needs Dex v2.46 or later.")
+	a.Describe(&c.RootCaPem, "PEM-encoded CA certificates that sign the GitLab instance's TLS certificate, sent inline as Dex's rootCAData. "+
+		"Dex trusts them in addition to the system roots.")
 }
 
 // Annotate provides schema metadata for GitLabConnectorState.
@@ -72,8 +86,13 @@ func (c *GitLabConnector) Check(ctx context.Context, req infer.CheckRequest) (in
 		return infer.CheckResponse[GitLabConnectorArgs]{Failures: failures}, err
 	}
 	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
+	if v := req.NewInputs.Get("rootCaPem"); v.IsString() && !x509.NewCertPool().AppendCertsFromPEM([]byte(v.AsString())) {
+		// Dex would fail to open the connector, and so every login through it.
+		failures = append(failures, p.CheckFailure{Property: "rootCaPem", Reason: "rootCaPem contains no PEM-encoded certificate"})
+	}
 
-	// Apply defaults
+	// Apply defaults. inheritedGroups, added later, has none: a program that
+	// does not set it sends nothing new.
 	if args.BaseURL == nil || *args.BaseURL == "" {
 		defaultURL := "https://gitlab.com"
 		args.BaseURL = &defaultURL
@@ -104,6 +123,12 @@ func (c *GitLabConnector) controller() connectorController[GitLabConnectorArgs, 
 		args:    func(s GitLabConnectorState) GitLabConnectorArgs { return s.GitLabConnectorArgs },
 		encode:  encodeGitLabConfig,
 		decode:  decodeGitLabConfig,
+		requires: func(args GitLabConnectorArgs) []provider.Feature {
+			if args.InheritedGroups != nil && *args.InheritedGroups {
+				return []provider.Feature{provider.GitLabInheritedGroups}
+			}
+			return nil
+		},
 	}
 }
 
@@ -125,6 +150,12 @@ func encodeGitLabConfig(args GitLabConnectorArgs) ([]byte, error) {
 	}
 	if args.GetGroupsPermission != nil {
 		gitlabConfig["getGroupsPermission"] = *args.GetGroupsPermission
+	}
+	if args.InheritedGroups != nil {
+		gitlabConfig["inheritedGroups"] = *args.InheritedGroups
+	}
+	if args.RootCaPem != nil {
+		gitlabConfig["rootCAData"] = []byte(*args.RootCaPem) // base64 in JSON, as Dex reads it
 	}
 
 	configBytes, err := json.Marshal(gitlabConfig)
@@ -150,6 +181,15 @@ func decodeGitLabConfig(found *api.Connector, _ GitLabConnectorArgs) (GitLabConn
 		Groups:              conf.strList("groups"),
 		UseLoginAsID:        conf.boolPtr("useLoginAsID"),
 		GetGroupsPermission: conf.boolPtr("getGroupsPermission"),
+		InheritedGroups:     conf.boolPtr("inheritedGroups"),
+	}
+	if data := conf.optStr("rootCAData"); data != nil {
+		pem, err := base64.StdEncoding.DecodeString(*data)
+		if err != nil {
+			return GitLabConnectorArgs{}, errors.New("config.rootCAData is not base64-encoded data")
+		}
+		s := string(pem)
+		args.RootCaPem = &s
 	}
 	return args, conf.Err()
 }
