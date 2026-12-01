@@ -103,13 +103,48 @@ export namespace resources {
          * The OIDC claim key that contains the user's group memberships.
          */
         groupsKey?: pulumi.Input<string | undefined>;
+        /**
+         * The OIDC claim key that contains the user's preferred username.
+         */
+        preferredUsernameKey?: pulumi.Input<string | undefined>;
+    }
+
+    export interface OIDCClaimModificationsArgs {
+        /**
+         * Keeps only the groups that match a regular expression.
+         */
+        filterGroupClaims?: pulumi.Input<inputs.resources.OIDCFilterGroupClaimsArgs | undefined>;
+        /**
+         * Adds a prefix and a suffix to the name of every group read from the groups claim.
+         */
+        modifyGroupNames?: pulumi.Input<inputs.resources.OIDCModifyGroupNamesArgs | undefined>;
+        /**
+         * Groups built from claim values, added after the user's groups in this order.
+         */
+        newGroupFromClaims?: pulumi.Input<pulumi.Input<inputs.resources.OIDCNewGroupFromClaimsArgs>[] | undefined>;
     }
 
     export interface OIDCConfigArgs {
         /**
+         * Authentication context class references Dex requests from the provider (the acr_values parameter), in order of preference.
+         */
+        acrValues?: pulumi.Input<pulumi.Input<string>[] | undefined>;
+        /**
+         * If set, only members of at least one of these groups can log in, and the user's groups are limited to these. Needs insecureEnableGroups.
+         */
+        allowedGroups?: pulumi.Input<pulumi.Input<string>[] | undefined>;
+        /**
+         * If true, Dex sends the client ID and secret in the token request body instead of HTTP basic authentication. Unset, Dex decides by the issuer: body for Okta, basic authentication otherwise.
+         */
+        basicAuthUnsupported?: pulumi.Input<boolean | undefined>;
+        /**
          * Mapping of OIDC claims to Dex user attributes.
          */
         claimMapping?: pulumi.Input<inputs.resources.OIDCClaimMappingArgs | undefined>;
+        /**
+         * Changes to the groups Dex derives from the claims.
+         */
+        claimModifications?: pulumi.Input<inputs.resources.OIDCClaimModificationsArgs | undefined>;
         /**
          * The OIDC client ID.
          */
@@ -119,9 +154,17 @@ export namespace resources {
          */
         clientSecret: pulumi.Input<string>;
         /**
-         * Additional OIDC configuration fields as key-value pairs.
+         * Additional OIDC configuration fields as key-value pairs. A key that a typed field sets cannot also be set here.
          */
         extra?: pulumi.Input<{[key: string]: any} | undefined>;
+        /**
+         * If true, Dex also reads the user's claims from the provider's userinfo endpoint.
+         */
+        getUserInfo?: pulumi.Input<boolean | undefined>;
+        /**
+         * If true, Dex reads the user's groups from the groups claim (see claimMapping.groupsKey). Without it, users get no groups from this connector, and allowedGroups and the group modifications have no groups to work on.
+         */
+        insecureEnableGroups?: pulumi.Input<boolean | undefined>;
         /**
          * Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
          *
@@ -133,20 +176,112 @@ export namespace resources {
          */
         insecureSkipEmailVerified?: pulumi.Input<boolean | undefined>;
         /**
+         * If true, Dex does not verify the provider's TLS certificate. Not recommended for production.
+         */
+        insecureSkipVerify?: pulumi.Input<boolean | undefined>;
+        /**
          * The OIDC issuer URL (e.g., 'https://accounts.google.com').
          */
         issuer: pulumi.Input<string>;
+        /**
+         * The issuer that the provider's discovery document and ID tokens name, when it differs from issuer, the URL Dex fetches the discovery document from. Without it, Dex refuses such a provider.
+         */
+        issuerAlias?: pulumi.Input<string | undefined>;
+        /**
+         * If true, claimMapping applies even when the standard claim (preferred_username, email, groups) is present. By default, claimMapping is used only when the standard claim is missing.
+         */
+        overrideClaimMapping?: pulumi.Input<boolean | undefined>;
+        /**
+         * The PKCE method Dex uses with the provider: 'S256' or 'plain'. Unset, Dex picks the best method the provider's discovery document offers, or none.
+         */
+        pkceChallenge?: pulumi.Input<string | undefined>;
+        /**
+         * The prompt parameter Dex sends to the provider when a client requests offline_access. Defaults to 'consent'.
+         */
+        promptType?: pulumi.Input<string | undefined>;
+        /**
+         * Endpoints that replace the ones in the provider's discovery document.
+         */
+        providerDiscoveryOverrides?: pulumi.Input<inputs.resources.OIDCDiscoveryOverridesArgs | undefined>;
         /**
          * The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
          */
         redirectUri: pulumi.Input<string>;
         /**
+         * CA certificates Dex trusts for the provider, in addition to the system roots. Dex reads each entry as a file path on the Dex host first, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files.
+         */
+        rootCas?: pulumi.Input<pulumi.Input<string>[] | undefined>;
+        /**
          * List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
          */
         scopes?: pulumi.Input<pulumi.Input<string>[] | undefined>;
         /**
+         * The claim Dex uses as the user ID. Defaults to 'sub'.
+         */
+        userIdKey?: pulumi.Input<string | undefined>;
+        /**
          * The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').
          */
         userNameKey?: pulumi.Input<string | undefined>;
+    }
+
+    export interface OIDCDiscoveryOverridesArgs {
+        /**
+         * The authorization endpoint Dex redirects users to.
+         */
+        authUrl?: pulumi.Input<string | undefined>;
+        /**
+         * The end-session endpoint Dex redirects to when a user logs out of Dex. Dex v2.46 or later, with sessions enabled; must be an absolute http or https URL.
+         */
+        endSessionUrl?: pulumi.Input<string | undefined>;
+        /**
+         * The URL of the provider's signing keys.
+         */
+        jwksUrl?: pulumi.Input<string | undefined>;
+        /**
+         * The token endpoint.
+         */
+        tokenUrl?: pulumi.Input<string | undefined>;
+        /**
+         * The userinfo endpoint, used with getUserInfo. Needs Dex v2.46 or later; must be an absolute http or https URL.
+         */
+        userInfoUrl?: pulumi.Input<string | undefined>;
+    }
+
+    export interface OIDCFilterGroupClaimsArgs {
+        /**
+         * A Go regular expression (RE2 syntax); groups that do not match are dropped. It matches anywhere in the name unless anchored with ^ and $.
+         */
+        groupsFilter: pulumi.Input<string>;
+    }
+
+    export interface OIDCModifyGroupNamesArgs {
+        /**
+         * The string added before every group name.
+         */
+        prefix?: pulumi.Input<string | undefined>;
+        /**
+         * The string added after every group name.
+         */
+        suffix?: pulumi.Input<string | undefined>;
+    }
+
+    export interface OIDCNewGroupFromClaimsArgs {
+        /**
+         * The claims whose values make up the group, in order. Claims that are missing or not strings are skipped.
+         */
+        claims: pulumi.Input<pulumi.Input<string>[]>;
+        /**
+         * If true, Dex removes the delimiter from the claim values before joining them.
+         */
+        clearDelimiter?: pulumi.Input<boolean | undefined>;
+        /**
+         * The string that joins the prefix and the claim values.
+         */
+        delimiter?: pulumi.Input<string | undefined>;
+        /**
+         * The string placed before the first claim value.
+         */
+        prefix?: pulumi.Input<string | undefined>;
     }
 }

@@ -576,6 +576,8 @@ type OIDCClaimMapping struct {
 	EmailKey *string `pulumi:"emailKey"`
 	// The OIDC claim key that contains the user's group memberships.
 	GroupsKey *string `pulumi:"groupsKey"`
+	// The OIDC claim key that contains the user's preferred username.
+	PreferredUsernameKey *string `pulumi:"preferredUsernameKey"`
 }
 
 // OIDCClaimMappingInput is an input type that accepts OIDCClaimMappingArgs and OIDCClaimMappingOutput values.
@@ -594,6 +596,8 @@ type OIDCClaimMappingArgs struct {
 	EmailKey pulumi.StringPtrInput `pulumi:"emailKey"`
 	// The OIDC claim key that contains the user's group memberships.
 	GroupsKey pulumi.StringPtrInput `pulumi:"groupsKey"`
+	// The OIDC claim key that contains the user's preferred username.
+	PreferredUsernameKey pulumi.StringPtrInput `pulumi:"preferredUsernameKey"`
 }
 
 func (OIDCClaimMappingArgs) ElementType() reflect.Type {
@@ -683,6 +687,11 @@ func (o OIDCClaimMappingOutput) GroupsKey() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v OIDCClaimMapping) *string { return v.GroupsKey }).(pulumi.StringPtrOutput)
 }
 
+// The OIDC claim key that contains the user's preferred username.
+func (o OIDCClaimMappingOutput) PreferredUsernameKey() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCClaimMapping) *string { return v.PreferredUsernameKey }).(pulumi.StringPtrOutput)
+}
+
 type OIDCClaimMappingPtrOutput struct{ *pulumi.OutputState }
 
 func (OIDCClaimMappingPtrOutput) ElementType() reflect.Type {
@@ -727,27 +736,240 @@ func (o OIDCClaimMappingPtrOutput) GroupsKey() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
+// The OIDC claim key that contains the user's preferred username.
+func (o OIDCClaimMappingPtrOutput) PreferredUsernameKey() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCClaimMapping) *string {
+		if v == nil {
+			return nil
+		}
+		return v.PreferredUsernameKey
+	}).(pulumi.StringPtrOutput)
+}
+
+type OIDCClaimModifications struct {
+	// Keeps only the groups that match a regular expression.
+	FilterGroupClaims *OIDCFilterGroupClaims `pulumi:"filterGroupClaims"`
+	// Adds a prefix and a suffix to the name of every group read from the groups claim.
+	ModifyGroupNames *OIDCModifyGroupNames `pulumi:"modifyGroupNames"`
+	// Groups built from claim values, added after the user's groups in this order.
+	NewGroupFromClaims []OIDCNewGroupFromClaims `pulumi:"newGroupFromClaims"`
+}
+
+// OIDCClaimModificationsInput is an input type that accepts OIDCClaimModificationsArgs and OIDCClaimModificationsOutput values.
+// You can construct a concrete instance of `OIDCClaimModificationsInput` via:
+//
+//	OIDCClaimModificationsArgs{...}
+type OIDCClaimModificationsInput interface {
+	pulumi.Input
+
+	ToOIDCClaimModificationsOutput() OIDCClaimModificationsOutput
+	ToOIDCClaimModificationsOutputWithContext(context.Context) OIDCClaimModificationsOutput
+}
+
+type OIDCClaimModificationsArgs struct {
+	// Keeps only the groups that match a regular expression.
+	FilterGroupClaims OIDCFilterGroupClaimsPtrInput `pulumi:"filterGroupClaims"`
+	// Adds a prefix and a suffix to the name of every group read from the groups claim.
+	ModifyGroupNames OIDCModifyGroupNamesPtrInput `pulumi:"modifyGroupNames"`
+	// Groups built from claim values, added after the user's groups in this order.
+	NewGroupFromClaims OIDCNewGroupFromClaimsArrayInput `pulumi:"newGroupFromClaims"`
+}
+
+func (OIDCClaimModificationsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCClaimModifications)(nil)).Elem()
+}
+
+func (i OIDCClaimModificationsArgs) ToOIDCClaimModificationsOutput() OIDCClaimModificationsOutput {
+	return i.ToOIDCClaimModificationsOutputWithContext(context.Background())
+}
+
+func (i OIDCClaimModificationsArgs) ToOIDCClaimModificationsOutputWithContext(ctx context.Context) OIDCClaimModificationsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCClaimModificationsOutput)
+}
+
+func (i OIDCClaimModificationsArgs) ToOIDCClaimModificationsPtrOutput() OIDCClaimModificationsPtrOutput {
+	return i.ToOIDCClaimModificationsPtrOutputWithContext(context.Background())
+}
+
+func (i OIDCClaimModificationsArgs) ToOIDCClaimModificationsPtrOutputWithContext(ctx context.Context) OIDCClaimModificationsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCClaimModificationsOutput).ToOIDCClaimModificationsPtrOutputWithContext(ctx)
+}
+
+// OIDCClaimModificationsPtrInput is an input type that accepts OIDCClaimModificationsArgs, OIDCClaimModificationsPtr and OIDCClaimModificationsPtrOutput values.
+// You can construct a concrete instance of `OIDCClaimModificationsPtrInput` via:
+//
+//	        OIDCClaimModificationsArgs{...}
+//
+//	or:
+//
+//	        nil
+type OIDCClaimModificationsPtrInput interface {
+	pulumi.Input
+
+	ToOIDCClaimModificationsPtrOutput() OIDCClaimModificationsPtrOutput
+	ToOIDCClaimModificationsPtrOutputWithContext(context.Context) OIDCClaimModificationsPtrOutput
+}
+
+type oidcclaimModificationsPtrType OIDCClaimModificationsArgs
+
+func OIDCClaimModificationsPtr(v *OIDCClaimModificationsArgs) OIDCClaimModificationsPtrInput {
+	return (*oidcclaimModificationsPtrType)(v)
+}
+
+func (*oidcclaimModificationsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**OIDCClaimModifications)(nil)).Elem()
+}
+
+func (i *oidcclaimModificationsPtrType) ToOIDCClaimModificationsPtrOutput() OIDCClaimModificationsPtrOutput {
+	return i.ToOIDCClaimModificationsPtrOutputWithContext(context.Background())
+}
+
+func (i *oidcclaimModificationsPtrType) ToOIDCClaimModificationsPtrOutputWithContext(ctx context.Context) OIDCClaimModificationsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCClaimModificationsPtrOutput)
+}
+
+type OIDCClaimModificationsOutput struct{ *pulumi.OutputState }
+
+func (OIDCClaimModificationsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCClaimModifications)(nil)).Elem()
+}
+
+func (o OIDCClaimModificationsOutput) ToOIDCClaimModificationsOutput() OIDCClaimModificationsOutput {
+	return o
+}
+
+func (o OIDCClaimModificationsOutput) ToOIDCClaimModificationsOutputWithContext(ctx context.Context) OIDCClaimModificationsOutput {
+	return o
+}
+
+func (o OIDCClaimModificationsOutput) ToOIDCClaimModificationsPtrOutput() OIDCClaimModificationsPtrOutput {
+	return o.ToOIDCClaimModificationsPtrOutputWithContext(context.Background())
+}
+
+func (o OIDCClaimModificationsOutput) ToOIDCClaimModificationsPtrOutputWithContext(ctx context.Context) OIDCClaimModificationsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v OIDCClaimModifications) *OIDCClaimModifications {
+		return &v
+	}).(OIDCClaimModificationsPtrOutput)
+}
+
+// Keeps only the groups that match a regular expression.
+func (o OIDCClaimModificationsOutput) FilterGroupClaims() OIDCFilterGroupClaimsPtrOutput {
+	return o.ApplyT(func(v OIDCClaimModifications) *OIDCFilterGroupClaims { return v.FilterGroupClaims }).(OIDCFilterGroupClaimsPtrOutput)
+}
+
+// Adds a prefix and a suffix to the name of every group read from the groups claim.
+func (o OIDCClaimModificationsOutput) ModifyGroupNames() OIDCModifyGroupNamesPtrOutput {
+	return o.ApplyT(func(v OIDCClaimModifications) *OIDCModifyGroupNames { return v.ModifyGroupNames }).(OIDCModifyGroupNamesPtrOutput)
+}
+
+// Groups built from claim values, added after the user's groups in this order.
+func (o OIDCClaimModificationsOutput) NewGroupFromClaims() OIDCNewGroupFromClaimsArrayOutput {
+	return o.ApplyT(func(v OIDCClaimModifications) []OIDCNewGroupFromClaims { return v.NewGroupFromClaims }).(OIDCNewGroupFromClaimsArrayOutput)
+}
+
+type OIDCClaimModificationsPtrOutput struct{ *pulumi.OutputState }
+
+func (OIDCClaimModificationsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**OIDCClaimModifications)(nil)).Elem()
+}
+
+func (o OIDCClaimModificationsPtrOutput) ToOIDCClaimModificationsPtrOutput() OIDCClaimModificationsPtrOutput {
+	return o
+}
+
+func (o OIDCClaimModificationsPtrOutput) ToOIDCClaimModificationsPtrOutputWithContext(ctx context.Context) OIDCClaimModificationsPtrOutput {
+	return o
+}
+
+func (o OIDCClaimModificationsPtrOutput) Elem() OIDCClaimModificationsOutput {
+	return o.ApplyT(func(v *OIDCClaimModifications) OIDCClaimModifications {
+		if v != nil {
+			return *v
+		}
+		var ret OIDCClaimModifications
+		return ret
+	}).(OIDCClaimModificationsOutput)
+}
+
+// Keeps only the groups that match a regular expression.
+func (o OIDCClaimModificationsPtrOutput) FilterGroupClaims() OIDCFilterGroupClaimsPtrOutput {
+	return o.ApplyT(func(v *OIDCClaimModifications) *OIDCFilterGroupClaims {
+		if v == nil {
+			return nil
+		}
+		return v.FilterGroupClaims
+	}).(OIDCFilterGroupClaimsPtrOutput)
+}
+
+// Adds a prefix and a suffix to the name of every group read from the groups claim.
+func (o OIDCClaimModificationsPtrOutput) ModifyGroupNames() OIDCModifyGroupNamesPtrOutput {
+	return o.ApplyT(func(v *OIDCClaimModifications) *OIDCModifyGroupNames {
+		if v == nil {
+			return nil
+		}
+		return v.ModifyGroupNames
+	}).(OIDCModifyGroupNamesPtrOutput)
+}
+
+// Groups built from claim values, added after the user's groups in this order.
+func (o OIDCClaimModificationsPtrOutput) NewGroupFromClaims() OIDCNewGroupFromClaimsArrayOutput {
+	return o.ApplyT(func(v *OIDCClaimModifications) []OIDCNewGroupFromClaims {
+		if v == nil {
+			return nil
+		}
+		return v.NewGroupFromClaims
+	}).(OIDCNewGroupFromClaimsArrayOutput)
+}
+
 type OIDCConfig struct {
+	// Authentication context class references Dex requests from the provider (the acr_values parameter), in order of preference.
+	AcrValues []string `pulumi:"acrValues"`
+	// If set, only members of at least one of these groups can log in, and the user's groups are limited to these. Needs insecureEnableGroups.
+	AllowedGroups []string `pulumi:"allowedGroups"`
+	// If true, Dex sends the client ID and secret in the token request body instead of HTTP basic authentication. Unset, Dex decides by the issuer: body for Okta, basic authentication otherwise.
+	BasicAuthUnsupported *bool `pulumi:"basicAuthUnsupported"`
 	// Mapping of OIDC claims to Dex user attributes.
 	ClaimMapping *OIDCClaimMapping `pulumi:"claimMapping"`
+	// Changes to the groups Dex derives from the claims.
+	ClaimModifications *OIDCClaimModifications `pulumi:"claimModifications"`
 	// The OIDC client ID.
 	ClientId string `pulumi:"clientId"`
 	// The OIDC client secret.
 	ClientSecret string `pulumi:"clientSecret"`
-	// Additional OIDC configuration fields as key-value pairs.
+	// Additional OIDC configuration fields as key-value pairs. A key that a typed field sets cannot also be set here.
 	Extra map[string]interface{} `pulumi:"extra"`
+	// If true, Dex also reads the user's claims from the provider's userinfo endpoint.
+	GetUserInfo *bool `pulumi:"getUserInfo"`
+	// If true, Dex reads the user's groups from the groups claim (see claimMapping.groupsKey). Without it, users get no groups from this connector, and allowedGroups and the group modifications have no groups to work on.
+	InsecureEnableGroups *bool `pulumi:"insecureEnableGroups"`
 	// Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
 	//
 	// Deprecated: Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.
 	InsecureIssuer *bool `pulumi:"insecureIssuer"`
 	// If true, skip verification of the 'email_verified' claim. Not recommended for production.
 	InsecureSkipEmailVerified *bool `pulumi:"insecureSkipEmailVerified"`
+	// If true, Dex does not verify the provider's TLS certificate. Not recommended for production.
+	InsecureSkipVerify *bool `pulumi:"insecureSkipVerify"`
 	// The OIDC issuer URL (e.g., 'https://accounts.google.com').
 	Issuer string `pulumi:"issuer"`
+	// The issuer that the provider's discovery document and ID tokens name, when it differs from issuer, the URL Dex fetches the discovery document from. Without it, Dex refuses such a provider.
+	IssuerAlias *string `pulumi:"issuerAlias"`
+	// If true, claimMapping applies even when the standard claim (preferred_username, email, groups) is present. By default, claimMapping is used only when the standard claim is missing.
+	OverrideClaimMapping *bool `pulumi:"overrideClaimMapping"`
+	// The PKCE method Dex uses with the provider: 'S256' or 'plain'. Unset, Dex picks the best method the provider's discovery document offers, or none.
+	PkceChallenge *string `pulumi:"pkceChallenge"`
+	// The prompt parameter Dex sends to the provider when a client requests offline_access. Defaults to 'consent'.
+	PromptType *string `pulumi:"promptType"`
+	// Endpoints that replace the ones in the provider's discovery document.
+	ProviderDiscoveryOverrides *OIDCDiscoveryOverrides `pulumi:"providerDiscoveryOverrides"`
 	// The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
 	RedirectUri string `pulumi:"redirectUri"`
+	// CA certificates Dex trusts for the provider, in addition to the system roots. Dex reads each entry as a file path on the Dex host first, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files.
+	RootCas []string `pulumi:"rootCas"`
 	// List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
 	Scopes []string `pulumi:"scopes"`
+	// The claim Dex uses as the user ID. Defaults to 'sub'.
+	UserIdKey *string `pulumi:"userIdKey"`
 	// The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').
 	UserNameKey *string `pulumi:"userNameKey"`
 }
@@ -764,26 +986,54 @@ type OIDCConfigInput interface {
 }
 
 type OIDCConfigArgs struct {
+	// Authentication context class references Dex requests from the provider (the acr_values parameter), in order of preference.
+	AcrValues pulumi.StringArrayInput `pulumi:"acrValues"`
+	// If set, only members of at least one of these groups can log in, and the user's groups are limited to these. Needs insecureEnableGroups.
+	AllowedGroups pulumi.StringArrayInput `pulumi:"allowedGroups"`
+	// If true, Dex sends the client ID and secret in the token request body instead of HTTP basic authentication. Unset, Dex decides by the issuer: body for Okta, basic authentication otherwise.
+	BasicAuthUnsupported pulumi.BoolPtrInput `pulumi:"basicAuthUnsupported"`
 	// Mapping of OIDC claims to Dex user attributes.
 	ClaimMapping OIDCClaimMappingPtrInput `pulumi:"claimMapping"`
+	// Changes to the groups Dex derives from the claims.
+	ClaimModifications OIDCClaimModificationsPtrInput `pulumi:"claimModifications"`
 	// The OIDC client ID.
 	ClientId pulumi.StringInput `pulumi:"clientId"`
 	// The OIDC client secret.
 	ClientSecret pulumi.StringInput `pulumi:"clientSecret"`
-	// Additional OIDC configuration fields as key-value pairs.
+	// Additional OIDC configuration fields as key-value pairs. A key that a typed field sets cannot also be set here.
 	Extra pulumi.MapInput `pulumi:"extra"`
+	// If true, Dex also reads the user's claims from the provider's userinfo endpoint.
+	GetUserInfo pulumi.BoolPtrInput `pulumi:"getUserInfo"`
+	// If true, Dex reads the user's groups from the groups claim (see claimMapping.groupsKey). Without it, users get no groups from this connector, and allowedGroups and the group modifications have no groups to work on.
+	InsecureEnableGroups pulumi.BoolPtrInput `pulumi:"insecureEnableGroups"`
 	// Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
 	//
 	// Deprecated: Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.
 	InsecureIssuer pulumi.BoolPtrInput `pulumi:"insecureIssuer"`
 	// If true, skip verification of the 'email_verified' claim. Not recommended for production.
 	InsecureSkipEmailVerified pulumi.BoolPtrInput `pulumi:"insecureSkipEmailVerified"`
+	// If true, Dex does not verify the provider's TLS certificate. Not recommended for production.
+	InsecureSkipVerify pulumi.BoolPtrInput `pulumi:"insecureSkipVerify"`
 	// The OIDC issuer URL (e.g., 'https://accounts.google.com').
 	Issuer pulumi.StringInput `pulumi:"issuer"`
+	// The issuer that the provider's discovery document and ID tokens name, when it differs from issuer, the URL Dex fetches the discovery document from. Without it, Dex refuses such a provider.
+	IssuerAlias pulumi.StringPtrInput `pulumi:"issuerAlias"`
+	// If true, claimMapping applies even when the standard claim (preferred_username, email, groups) is present. By default, claimMapping is used only when the standard claim is missing.
+	OverrideClaimMapping pulumi.BoolPtrInput `pulumi:"overrideClaimMapping"`
+	// The PKCE method Dex uses with the provider: 'S256' or 'plain'. Unset, Dex picks the best method the provider's discovery document offers, or none.
+	PkceChallenge pulumi.StringPtrInput `pulumi:"pkceChallenge"`
+	// The prompt parameter Dex sends to the provider when a client requests offline_access. Defaults to 'consent'.
+	PromptType pulumi.StringPtrInput `pulumi:"promptType"`
+	// Endpoints that replace the ones in the provider's discovery document.
+	ProviderDiscoveryOverrides OIDCDiscoveryOverridesPtrInput `pulumi:"providerDiscoveryOverrides"`
 	// The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
 	RedirectUri pulumi.StringInput `pulumi:"redirectUri"`
+	// CA certificates Dex trusts for the provider, in addition to the system roots. Dex reads each entry as a file path on the Dex host first, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files.
+	RootCas pulumi.StringArrayInput `pulumi:"rootCas"`
 	// List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
 	Scopes pulumi.StringArrayInput `pulumi:"scopes"`
+	// The claim Dex uses as the user ID. Defaults to 'sub'.
+	UserIdKey pulumi.StringPtrInput `pulumi:"userIdKey"`
 	// The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').
 	UserNameKey pulumi.StringPtrInput `pulumi:"userNameKey"`
 }
@@ -865,9 +1115,29 @@ func (o OIDCConfigOutput) ToOIDCConfigPtrOutputWithContext(ctx context.Context) 
 	}).(OIDCConfigPtrOutput)
 }
 
+// Authentication context class references Dex requests from the provider (the acr_values parameter), in order of preference.
+func (o OIDCConfigOutput) AcrValues() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v OIDCConfig) []string { return v.AcrValues }).(pulumi.StringArrayOutput)
+}
+
+// If set, only members of at least one of these groups can log in, and the user's groups are limited to these. Needs insecureEnableGroups.
+func (o OIDCConfigOutput) AllowedGroups() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v OIDCConfig) []string { return v.AllowedGroups }).(pulumi.StringArrayOutput)
+}
+
+// If true, Dex sends the client ID and secret in the token request body instead of HTTP basic authentication. Unset, Dex decides by the issuer: body for Okta, basic authentication otherwise.
+func (o OIDCConfigOutput) BasicAuthUnsupported() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *bool { return v.BasicAuthUnsupported }).(pulumi.BoolPtrOutput)
+}
+
 // Mapping of OIDC claims to Dex user attributes.
 func (o OIDCConfigOutput) ClaimMapping() OIDCClaimMappingPtrOutput {
 	return o.ApplyT(func(v OIDCConfig) *OIDCClaimMapping { return v.ClaimMapping }).(OIDCClaimMappingPtrOutput)
+}
+
+// Changes to the groups Dex derives from the claims.
+func (o OIDCConfigOutput) ClaimModifications() OIDCClaimModificationsPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *OIDCClaimModifications { return v.ClaimModifications }).(OIDCClaimModificationsPtrOutput)
 }
 
 // The OIDC client ID.
@@ -880,9 +1150,19 @@ func (o OIDCConfigOutput) ClientSecret() pulumi.StringOutput {
 	return o.ApplyT(func(v OIDCConfig) string { return v.ClientSecret }).(pulumi.StringOutput)
 }
 
-// Additional OIDC configuration fields as key-value pairs.
+// Additional OIDC configuration fields as key-value pairs. A key that a typed field sets cannot also be set here.
 func (o OIDCConfigOutput) Extra() pulumi.MapOutput {
 	return o.ApplyT(func(v OIDCConfig) map[string]interface{} { return v.Extra }).(pulumi.MapOutput)
+}
+
+// If true, Dex also reads the user's claims from the provider's userinfo endpoint.
+func (o OIDCConfigOutput) GetUserInfo() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *bool { return v.GetUserInfo }).(pulumi.BoolPtrOutput)
+}
+
+// If true, Dex reads the user's groups from the groups claim (see claimMapping.groupsKey). Without it, users get no groups from this connector, and allowedGroups and the group modifications have no groups to work on.
+func (o OIDCConfigOutput) InsecureEnableGroups() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *bool { return v.InsecureEnableGroups }).(pulumi.BoolPtrOutput)
 }
 
 // Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
@@ -897,9 +1177,39 @@ func (o OIDCConfigOutput) InsecureSkipEmailVerified() pulumi.BoolPtrOutput {
 	return o.ApplyT(func(v OIDCConfig) *bool { return v.InsecureSkipEmailVerified }).(pulumi.BoolPtrOutput)
 }
 
+// If true, Dex does not verify the provider's TLS certificate. Not recommended for production.
+func (o OIDCConfigOutput) InsecureSkipVerify() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *bool { return v.InsecureSkipVerify }).(pulumi.BoolPtrOutput)
+}
+
 // The OIDC issuer URL (e.g., 'https://accounts.google.com').
 func (o OIDCConfigOutput) Issuer() pulumi.StringOutput {
 	return o.ApplyT(func(v OIDCConfig) string { return v.Issuer }).(pulumi.StringOutput)
+}
+
+// The issuer that the provider's discovery document and ID tokens name, when it differs from issuer, the URL Dex fetches the discovery document from. Without it, Dex refuses such a provider.
+func (o OIDCConfigOutput) IssuerAlias() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *string { return v.IssuerAlias }).(pulumi.StringPtrOutput)
+}
+
+// If true, claimMapping applies even when the standard claim (preferred_username, email, groups) is present. By default, claimMapping is used only when the standard claim is missing.
+func (o OIDCConfigOutput) OverrideClaimMapping() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *bool { return v.OverrideClaimMapping }).(pulumi.BoolPtrOutput)
+}
+
+// The PKCE method Dex uses with the provider: 'S256' or 'plain'. Unset, Dex picks the best method the provider's discovery document offers, or none.
+func (o OIDCConfigOutput) PkceChallenge() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *string { return v.PkceChallenge }).(pulumi.StringPtrOutput)
+}
+
+// The prompt parameter Dex sends to the provider when a client requests offline_access. Defaults to 'consent'.
+func (o OIDCConfigOutput) PromptType() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *string { return v.PromptType }).(pulumi.StringPtrOutput)
+}
+
+// Endpoints that replace the ones in the provider's discovery document.
+func (o OIDCConfigOutput) ProviderDiscoveryOverrides() OIDCDiscoveryOverridesPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *OIDCDiscoveryOverrides { return v.ProviderDiscoveryOverrides }).(OIDCDiscoveryOverridesPtrOutput)
 }
 
 // The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
@@ -907,9 +1217,19 @@ func (o OIDCConfigOutput) RedirectUri() pulumi.StringOutput {
 	return o.ApplyT(func(v OIDCConfig) string { return v.RedirectUri }).(pulumi.StringOutput)
 }
 
+// CA certificates Dex trusts for the provider, in addition to the system roots. Dex reads each entry as a file path on the Dex host first, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files.
+func (o OIDCConfigOutput) RootCas() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v OIDCConfig) []string { return v.RootCas }).(pulumi.StringArrayOutput)
+}
+
 // List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
 func (o OIDCConfigOutput) Scopes() pulumi.StringArrayOutput {
 	return o.ApplyT(func(v OIDCConfig) []string { return v.Scopes }).(pulumi.StringArrayOutput)
+}
+
+// The claim Dex uses as the user ID. Defaults to 'sub'.
+func (o OIDCConfigOutput) UserIdKey() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCConfig) *string { return v.UserIdKey }).(pulumi.StringPtrOutput)
 }
 
 // The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').
@@ -941,6 +1261,36 @@ func (o OIDCConfigPtrOutput) Elem() OIDCConfigOutput {
 	}).(OIDCConfigOutput)
 }
 
+// Authentication context class references Dex requests from the provider (the acr_values parameter), in order of preference.
+func (o OIDCConfigPtrOutput) AcrValues() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *OIDCConfig) []string {
+		if v == nil {
+			return nil
+		}
+		return v.AcrValues
+	}).(pulumi.StringArrayOutput)
+}
+
+// If set, only members of at least one of these groups can log in, and the user's groups are limited to these. Needs insecureEnableGroups.
+func (o OIDCConfigPtrOutput) AllowedGroups() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *OIDCConfig) []string {
+		if v == nil {
+			return nil
+		}
+		return v.AllowedGroups
+	}).(pulumi.StringArrayOutput)
+}
+
+// If true, Dex sends the client ID and secret in the token request body instead of HTTP basic authentication. Unset, Dex decides by the issuer: body for Okta, basic authentication otherwise.
+func (o OIDCConfigPtrOutput) BasicAuthUnsupported() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *bool {
+		if v == nil {
+			return nil
+		}
+		return v.BasicAuthUnsupported
+	}).(pulumi.BoolPtrOutput)
+}
+
 // Mapping of OIDC claims to Dex user attributes.
 func (o OIDCConfigPtrOutput) ClaimMapping() OIDCClaimMappingPtrOutput {
 	return o.ApplyT(func(v *OIDCConfig) *OIDCClaimMapping {
@@ -949,6 +1299,16 @@ func (o OIDCConfigPtrOutput) ClaimMapping() OIDCClaimMappingPtrOutput {
 		}
 		return v.ClaimMapping
 	}).(OIDCClaimMappingPtrOutput)
+}
+
+// Changes to the groups Dex derives from the claims.
+func (o OIDCConfigPtrOutput) ClaimModifications() OIDCClaimModificationsPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *OIDCClaimModifications {
+		if v == nil {
+			return nil
+		}
+		return v.ClaimModifications
+	}).(OIDCClaimModificationsPtrOutput)
 }
 
 // The OIDC client ID.
@@ -971,7 +1331,7 @@ func (o OIDCConfigPtrOutput) ClientSecret() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
-// Additional OIDC configuration fields as key-value pairs.
+// Additional OIDC configuration fields as key-value pairs. A key that a typed field sets cannot also be set here.
 func (o OIDCConfigPtrOutput) Extra() pulumi.MapOutput {
 	return o.ApplyT(func(v *OIDCConfig) map[string]interface{} {
 		if v == nil {
@@ -979,6 +1339,26 @@ func (o OIDCConfigPtrOutput) Extra() pulumi.MapOutput {
 		}
 		return v.Extra
 	}).(pulumi.MapOutput)
+}
+
+// If true, Dex also reads the user's claims from the provider's userinfo endpoint.
+func (o OIDCConfigPtrOutput) GetUserInfo() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *bool {
+		if v == nil {
+			return nil
+		}
+		return v.GetUserInfo
+	}).(pulumi.BoolPtrOutput)
+}
+
+// If true, Dex reads the user's groups from the groups claim (see claimMapping.groupsKey). Without it, users get no groups from this connector, and allowedGroups and the group modifications have no groups to work on.
+func (o OIDCConfigPtrOutput) InsecureEnableGroups() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *bool {
+		if v == nil {
+			return nil
+		}
+		return v.InsecureEnableGroups
+	}).(pulumi.BoolPtrOutput)
 }
 
 // Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
@@ -1003,6 +1383,16 @@ func (o OIDCConfigPtrOutput) InsecureSkipEmailVerified() pulumi.BoolPtrOutput {
 	}).(pulumi.BoolPtrOutput)
 }
 
+// If true, Dex does not verify the provider's TLS certificate. Not recommended for production.
+func (o OIDCConfigPtrOutput) InsecureSkipVerify() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *bool {
+		if v == nil {
+			return nil
+		}
+		return v.InsecureSkipVerify
+	}).(pulumi.BoolPtrOutput)
+}
+
 // The OIDC issuer URL (e.g., 'https://accounts.google.com').
 func (o OIDCConfigPtrOutput) Issuer() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *OIDCConfig) *string {
@@ -1011,6 +1401,56 @@ func (o OIDCConfigPtrOutput) Issuer() pulumi.StringPtrOutput {
 		}
 		return &v.Issuer
 	}).(pulumi.StringPtrOutput)
+}
+
+// The issuer that the provider's discovery document and ID tokens name, when it differs from issuer, the URL Dex fetches the discovery document from. Without it, Dex refuses such a provider.
+func (o OIDCConfigPtrOutput) IssuerAlias() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *string {
+		if v == nil {
+			return nil
+		}
+		return v.IssuerAlias
+	}).(pulumi.StringPtrOutput)
+}
+
+// If true, claimMapping applies even when the standard claim (preferred_username, email, groups) is present. By default, claimMapping is used only when the standard claim is missing.
+func (o OIDCConfigPtrOutput) OverrideClaimMapping() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *bool {
+		if v == nil {
+			return nil
+		}
+		return v.OverrideClaimMapping
+	}).(pulumi.BoolPtrOutput)
+}
+
+// The PKCE method Dex uses with the provider: 'S256' or 'plain'. Unset, Dex picks the best method the provider's discovery document offers, or none.
+func (o OIDCConfigPtrOutput) PkceChallenge() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *string {
+		if v == nil {
+			return nil
+		}
+		return v.PkceChallenge
+	}).(pulumi.StringPtrOutput)
+}
+
+// The prompt parameter Dex sends to the provider when a client requests offline_access. Defaults to 'consent'.
+func (o OIDCConfigPtrOutput) PromptType() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *string {
+		if v == nil {
+			return nil
+		}
+		return v.PromptType
+	}).(pulumi.StringPtrOutput)
+}
+
+// Endpoints that replace the ones in the provider's discovery document.
+func (o OIDCConfigPtrOutput) ProviderDiscoveryOverrides() OIDCDiscoveryOverridesPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *OIDCDiscoveryOverrides {
+		if v == nil {
+			return nil
+		}
+		return v.ProviderDiscoveryOverrides
+	}).(OIDCDiscoveryOverridesPtrOutput)
 }
 
 // The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
@@ -1023,6 +1463,16 @@ func (o OIDCConfigPtrOutput) RedirectUri() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
+// CA certificates Dex trusts for the provider, in addition to the system roots. Dex reads each entry as a file path on the Dex host first, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files.
+func (o OIDCConfigPtrOutput) RootCas() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *OIDCConfig) []string {
+		if v == nil {
+			return nil
+		}
+		return v.RootCas
+	}).(pulumi.StringArrayOutput)
+}
+
 // List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
 func (o OIDCConfigPtrOutput) Scopes() pulumi.StringArrayOutput {
 	return o.ApplyT(func(v *OIDCConfig) []string {
@@ -1031,6 +1481,16 @@ func (o OIDCConfigPtrOutput) Scopes() pulumi.StringArrayOutput {
 		}
 		return v.Scopes
 	}).(pulumi.StringArrayOutput)
+}
+
+// The claim Dex uses as the user ID. Defaults to 'sub'.
+func (o OIDCConfigPtrOutput) UserIdKey() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCConfig) *string {
+		if v == nil {
+			return nil
+		}
+		return v.UserIdKey
+	}).(pulumi.StringPtrOutput)
 }
 
 // The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').
@@ -1043,6 +1503,636 @@ func (o OIDCConfigPtrOutput) UserNameKey() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
+type OIDCDiscoveryOverrides struct {
+	// The authorization endpoint Dex redirects users to.
+	AuthUrl *string `pulumi:"authUrl"`
+	// The end-session endpoint Dex redirects to when a user logs out of Dex. Dex v2.46 or later, with sessions enabled; must be an absolute http or https URL.
+	EndSessionUrl *string `pulumi:"endSessionUrl"`
+	// The URL of the provider's signing keys.
+	JwksUrl *string `pulumi:"jwksUrl"`
+	// The token endpoint.
+	TokenUrl *string `pulumi:"tokenUrl"`
+	// The userinfo endpoint, used with getUserInfo. Needs Dex v2.46 or later; must be an absolute http or https URL.
+	UserInfoUrl *string `pulumi:"userInfoUrl"`
+}
+
+// OIDCDiscoveryOverridesInput is an input type that accepts OIDCDiscoveryOverridesArgs and OIDCDiscoveryOverridesOutput values.
+// You can construct a concrete instance of `OIDCDiscoveryOverridesInput` via:
+//
+//	OIDCDiscoveryOverridesArgs{...}
+type OIDCDiscoveryOverridesInput interface {
+	pulumi.Input
+
+	ToOIDCDiscoveryOverridesOutput() OIDCDiscoveryOverridesOutput
+	ToOIDCDiscoveryOverridesOutputWithContext(context.Context) OIDCDiscoveryOverridesOutput
+}
+
+type OIDCDiscoveryOverridesArgs struct {
+	// The authorization endpoint Dex redirects users to.
+	AuthUrl pulumi.StringPtrInput `pulumi:"authUrl"`
+	// The end-session endpoint Dex redirects to when a user logs out of Dex. Dex v2.46 or later, with sessions enabled; must be an absolute http or https URL.
+	EndSessionUrl pulumi.StringPtrInput `pulumi:"endSessionUrl"`
+	// The URL of the provider's signing keys.
+	JwksUrl pulumi.StringPtrInput `pulumi:"jwksUrl"`
+	// The token endpoint.
+	TokenUrl pulumi.StringPtrInput `pulumi:"tokenUrl"`
+	// The userinfo endpoint, used with getUserInfo. Needs Dex v2.46 or later; must be an absolute http or https URL.
+	UserInfoUrl pulumi.StringPtrInput `pulumi:"userInfoUrl"`
+}
+
+func (OIDCDiscoveryOverridesArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCDiscoveryOverrides)(nil)).Elem()
+}
+
+func (i OIDCDiscoveryOverridesArgs) ToOIDCDiscoveryOverridesOutput() OIDCDiscoveryOverridesOutput {
+	return i.ToOIDCDiscoveryOverridesOutputWithContext(context.Background())
+}
+
+func (i OIDCDiscoveryOverridesArgs) ToOIDCDiscoveryOverridesOutputWithContext(ctx context.Context) OIDCDiscoveryOverridesOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCDiscoveryOverridesOutput)
+}
+
+func (i OIDCDiscoveryOverridesArgs) ToOIDCDiscoveryOverridesPtrOutput() OIDCDiscoveryOverridesPtrOutput {
+	return i.ToOIDCDiscoveryOverridesPtrOutputWithContext(context.Background())
+}
+
+func (i OIDCDiscoveryOverridesArgs) ToOIDCDiscoveryOverridesPtrOutputWithContext(ctx context.Context) OIDCDiscoveryOverridesPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCDiscoveryOverridesOutput).ToOIDCDiscoveryOverridesPtrOutputWithContext(ctx)
+}
+
+// OIDCDiscoveryOverridesPtrInput is an input type that accepts OIDCDiscoveryOverridesArgs, OIDCDiscoveryOverridesPtr and OIDCDiscoveryOverridesPtrOutput values.
+// You can construct a concrete instance of `OIDCDiscoveryOverridesPtrInput` via:
+//
+//	        OIDCDiscoveryOverridesArgs{...}
+//
+//	or:
+//
+//	        nil
+type OIDCDiscoveryOverridesPtrInput interface {
+	pulumi.Input
+
+	ToOIDCDiscoveryOverridesPtrOutput() OIDCDiscoveryOverridesPtrOutput
+	ToOIDCDiscoveryOverridesPtrOutputWithContext(context.Context) OIDCDiscoveryOverridesPtrOutput
+}
+
+type oidcdiscoveryOverridesPtrType OIDCDiscoveryOverridesArgs
+
+func OIDCDiscoveryOverridesPtr(v *OIDCDiscoveryOverridesArgs) OIDCDiscoveryOverridesPtrInput {
+	return (*oidcdiscoveryOverridesPtrType)(v)
+}
+
+func (*oidcdiscoveryOverridesPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**OIDCDiscoveryOverrides)(nil)).Elem()
+}
+
+func (i *oidcdiscoveryOverridesPtrType) ToOIDCDiscoveryOverridesPtrOutput() OIDCDiscoveryOverridesPtrOutput {
+	return i.ToOIDCDiscoveryOverridesPtrOutputWithContext(context.Background())
+}
+
+func (i *oidcdiscoveryOverridesPtrType) ToOIDCDiscoveryOverridesPtrOutputWithContext(ctx context.Context) OIDCDiscoveryOverridesPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCDiscoveryOverridesPtrOutput)
+}
+
+type OIDCDiscoveryOverridesOutput struct{ *pulumi.OutputState }
+
+func (OIDCDiscoveryOverridesOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCDiscoveryOverrides)(nil)).Elem()
+}
+
+func (o OIDCDiscoveryOverridesOutput) ToOIDCDiscoveryOverridesOutput() OIDCDiscoveryOverridesOutput {
+	return o
+}
+
+func (o OIDCDiscoveryOverridesOutput) ToOIDCDiscoveryOverridesOutputWithContext(ctx context.Context) OIDCDiscoveryOverridesOutput {
+	return o
+}
+
+func (o OIDCDiscoveryOverridesOutput) ToOIDCDiscoveryOverridesPtrOutput() OIDCDiscoveryOverridesPtrOutput {
+	return o.ToOIDCDiscoveryOverridesPtrOutputWithContext(context.Background())
+}
+
+func (o OIDCDiscoveryOverridesOutput) ToOIDCDiscoveryOverridesPtrOutputWithContext(ctx context.Context) OIDCDiscoveryOverridesPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v OIDCDiscoveryOverrides) *OIDCDiscoveryOverrides {
+		return &v
+	}).(OIDCDiscoveryOverridesPtrOutput)
+}
+
+// The authorization endpoint Dex redirects users to.
+func (o OIDCDiscoveryOverridesOutput) AuthUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCDiscoveryOverrides) *string { return v.AuthUrl }).(pulumi.StringPtrOutput)
+}
+
+// The end-session endpoint Dex redirects to when a user logs out of Dex. Dex v2.46 or later, with sessions enabled; must be an absolute http or https URL.
+func (o OIDCDiscoveryOverridesOutput) EndSessionUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCDiscoveryOverrides) *string { return v.EndSessionUrl }).(pulumi.StringPtrOutput)
+}
+
+// The URL of the provider's signing keys.
+func (o OIDCDiscoveryOverridesOutput) JwksUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCDiscoveryOverrides) *string { return v.JwksUrl }).(pulumi.StringPtrOutput)
+}
+
+// The token endpoint.
+func (o OIDCDiscoveryOverridesOutput) TokenUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCDiscoveryOverrides) *string { return v.TokenUrl }).(pulumi.StringPtrOutput)
+}
+
+// The userinfo endpoint, used with getUserInfo. Needs Dex v2.46 or later; must be an absolute http or https URL.
+func (o OIDCDiscoveryOverridesOutput) UserInfoUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCDiscoveryOverrides) *string { return v.UserInfoUrl }).(pulumi.StringPtrOutput)
+}
+
+type OIDCDiscoveryOverridesPtrOutput struct{ *pulumi.OutputState }
+
+func (OIDCDiscoveryOverridesPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**OIDCDiscoveryOverrides)(nil)).Elem()
+}
+
+func (o OIDCDiscoveryOverridesPtrOutput) ToOIDCDiscoveryOverridesPtrOutput() OIDCDiscoveryOverridesPtrOutput {
+	return o
+}
+
+func (o OIDCDiscoveryOverridesPtrOutput) ToOIDCDiscoveryOverridesPtrOutputWithContext(ctx context.Context) OIDCDiscoveryOverridesPtrOutput {
+	return o
+}
+
+func (o OIDCDiscoveryOverridesPtrOutput) Elem() OIDCDiscoveryOverridesOutput {
+	return o.ApplyT(func(v *OIDCDiscoveryOverrides) OIDCDiscoveryOverrides {
+		if v != nil {
+			return *v
+		}
+		var ret OIDCDiscoveryOverrides
+		return ret
+	}).(OIDCDiscoveryOverridesOutput)
+}
+
+// The authorization endpoint Dex redirects users to.
+func (o OIDCDiscoveryOverridesPtrOutput) AuthUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCDiscoveryOverrides) *string {
+		if v == nil {
+			return nil
+		}
+		return v.AuthUrl
+	}).(pulumi.StringPtrOutput)
+}
+
+// The end-session endpoint Dex redirects to when a user logs out of Dex. Dex v2.46 or later, with sessions enabled; must be an absolute http or https URL.
+func (o OIDCDiscoveryOverridesPtrOutput) EndSessionUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCDiscoveryOverrides) *string {
+		if v == nil {
+			return nil
+		}
+		return v.EndSessionUrl
+	}).(pulumi.StringPtrOutput)
+}
+
+// The URL of the provider's signing keys.
+func (o OIDCDiscoveryOverridesPtrOutput) JwksUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCDiscoveryOverrides) *string {
+		if v == nil {
+			return nil
+		}
+		return v.JwksUrl
+	}).(pulumi.StringPtrOutput)
+}
+
+// The token endpoint.
+func (o OIDCDiscoveryOverridesPtrOutput) TokenUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCDiscoveryOverrides) *string {
+		if v == nil {
+			return nil
+		}
+		return v.TokenUrl
+	}).(pulumi.StringPtrOutput)
+}
+
+// The userinfo endpoint, used with getUserInfo. Needs Dex v2.46 or later; must be an absolute http or https URL.
+func (o OIDCDiscoveryOverridesPtrOutput) UserInfoUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCDiscoveryOverrides) *string {
+		if v == nil {
+			return nil
+		}
+		return v.UserInfoUrl
+	}).(pulumi.StringPtrOutput)
+}
+
+type OIDCFilterGroupClaims struct {
+	// A Go regular expression (RE2 syntax); groups that do not match are dropped. It matches anywhere in the name unless anchored with ^ and $.
+	GroupsFilter string `pulumi:"groupsFilter"`
+}
+
+// OIDCFilterGroupClaimsInput is an input type that accepts OIDCFilterGroupClaimsArgs and OIDCFilterGroupClaimsOutput values.
+// You can construct a concrete instance of `OIDCFilterGroupClaimsInput` via:
+//
+//	OIDCFilterGroupClaimsArgs{...}
+type OIDCFilterGroupClaimsInput interface {
+	pulumi.Input
+
+	ToOIDCFilterGroupClaimsOutput() OIDCFilterGroupClaimsOutput
+	ToOIDCFilterGroupClaimsOutputWithContext(context.Context) OIDCFilterGroupClaimsOutput
+}
+
+type OIDCFilterGroupClaimsArgs struct {
+	// A Go regular expression (RE2 syntax); groups that do not match are dropped. It matches anywhere in the name unless anchored with ^ and $.
+	GroupsFilter pulumi.StringInput `pulumi:"groupsFilter"`
+}
+
+func (OIDCFilterGroupClaimsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCFilterGroupClaims)(nil)).Elem()
+}
+
+func (i OIDCFilterGroupClaimsArgs) ToOIDCFilterGroupClaimsOutput() OIDCFilterGroupClaimsOutput {
+	return i.ToOIDCFilterGroupClaimsOutputWithContext(context.Background())
+}
+
+func (i OIDCFilterGroupClaimsArgs) ToOIDCFilterGroupClaimsOutputWithContext(ctx context.Context) OIDCFilterGroupClaimsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCFilterGroupClaimsOutput)
+}
+
+func (i OIDCFilterGroupClaimsArgs) ToOIDCFilterGroupClaimsPtrOutput() OIDCFilterGroupClaimsPtrOutput {
+	return i.ToOIDCFilterGroupClaimsPtrOutputWithContext(context.Background())
+}
+
+func (i OIDCFilterGroupClaimsArgs) ToOIDCFilterGroupClaimsPtrOutputWithContext(ctx context.Context) OIDCFilterGroupClaimsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCFilterGroupClaimsOutput).ToOIDCFilterGroupClaimsPtrOutputWithContext(ctx)
+}
+
+// OIDCFilterGroupClaimsPtrInput is an input type that accepts OIDCFilterGroupClaimsArgs, OIDCFilterGroupClaimsPtr and OIDCFilterGroupClaimsPtrOutput values.
+// You can construct a concrete instance of `OIDCFilterGroupClaimsPtrInput` via:
+//
+//	        OIDCFilterGroupClaimsArgs{...}
+//
+//	or:
+//
+//	        nil
+type OIDCFilterGroupClaimsPtrInput interface {
+	pulumi.Input
+
+	ToOIDCFilterGroupClaimsPtrOutput() OIDCFilterGroupClaimsPtrOutput
+	ToOIDCFilterGroupClaimsPtrOutputWithContext(context.Context) OIDCFilterGroupClaimsPtrOutput
+}
+
+type oidcfilterGroupClaimsPtrType OIDCFilterGroupClaimsArgs
+
+func OIDCFilterGroupClaimsPtr(v *OIDCFilterGroupClaimsArgs) OIDCFilterGroupClaimsPtrInput {
+	return (*oidcfilterGroupClaimsPtrType)(v)
+}
+
+func (*oidcfilterGroupClaimsPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**OIDCFilterGroupClaims)(nil)).Elem()
+}
+
+func (i *oidcfilterGroupClaimsPtrType) ToOIDCFilterGroupClaimsPtrOutput() OIDCFilterGroupClaimsPtrOutput {
+	return i.ToOIDCFilterGroupClaimsPtrOutputWithContext(context.Background())
+}
+
+func (i *oidcfilterGroupClaimsPtrType) ToOIDCFilterGroupClaimsPtrOutputWithContext(ctx context.Context) OIDCFilterGroupClaimsPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCFilterGroupClaimsPtrOutput)
+}
+
+type OIDCFilterGroupClaimsOutput struct{ *pulumi.OutputState }
+
+func (OIDCFilterGroupClaimsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCFilterGroupClaims)(nil)).Elem()
+}
+
+func (o OIDCFilterGroupClaimsOutput) ToOIDCFilterGroupClaimsOutput() OIDCFilterGroupClaimsOutput {
+	return o
+}
+
+func (o OIDCFilterGroupClaimsOutput) ToOIDCFilterGroupClaimsOutputWithContext(ctx context.Context) OIDCFilterGroupClaimsOutput {
+	return o
+}
+
+func (o OIDCFilterGroupClaimsOutput) ToOIDCFilterGroupClaimsPtrOutput() OIDCFilterGroupClaimsPtrOutput {
+	return o.ToOIDCFilterGroupClaimsPtrOutputWithContext(context.Background())
+}
+
+func (o OIDCFilterGroupClaimsOutput) ToOIDCFilterGroupClaimsPtrOutputWithContext(ctx context.Context) OIDCFilterGroupClaimsPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v OIDCFilterGroupClaims) *OIDCFilterGroupClaims {
+		return &v
+	}).(OIDCFilterGroupClaimsPtrOutput)
+}
+
+// A Go regular expression (RE2 syntax); groups that do not match are dropped. It matches anywhere in the name unless anchored with ^ and $.
+func (o OIDCFilterGroupClaimsOutput) GroupsFilter() pulumi.StringOutput {
+	return o.ApplyT(func(v OIDCFilterGroupClaims) string { return v.GroupsFilter }).(pulumi.StringOutput)
+}
+
+type OIDCFilterGroupClaimsPtrOutput struct{ *pulumi.OutputState }
+
+func (OIDCFilterGroupClaimsPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**OIDCFilterGroupClaims)(nil)).Elem()
+}
+
+func (o OIDCFilterGroupClaimsPtrOutput) ToOIDCFilterGroupClaimsPtrOutput() OIDCFilterGroupClaimsPtrOutput {
+	return o
+}
+
+func (o OIDCFilterGroupClaimsPtrOutput) ToOIDCFilterGroupClaimsPtrOutputWithContext(ctx context.Context) OIDCFilterGroupClaimsPtrOutput {
+	return o
+}
+
+func (o OIDCFilterGroupClaimsPtrOutput) Elem() OIDCFilterGroupClaimsOutput {
+	return o.ApplyT(func(v *OIDCFilterGroupClaims) OIDCFilterGroupClaims {
+		if v != nil {
+			return *v
+		}
+		var ret OIDCFilterGroupClaims
+		return ret
+	}).(OIDCFilterGroupClaimsOutput)
+}
+
+// A Go regular expression (RE2 syntax); groups that do not match are dropped. It matches anywhere in the name unless anchored with ^ and $.
+func (o OIDCFilterGroupClaimsPtrOutput) GroupsFilter() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCFilterGroupClaims) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.GroupsFilter
+	}).(pulumi.StringPtrOutput)
+}
+
+type OIDCModifyGroupNames struct {
+	// The string added before every group name.
+	Prefix *string `pulumi:"prefix"`
+	// The string added after every group name.
+	Suffix *string `pulumi:"suffix"`
+}
+
+// OIDCModifyGroupNamesInput is an input type that accepts OIDCModifyGroupNamesArgs and OIDCModifyGroupNamesOutput values.
+// You can construct a concrete instance of `OIDCModifyGroupNamesInput` via:
+//
+//	OIDCModifyGroupNamesArgs{...}
+type OIDCModifyGroupNamesInput interface {
+	pulumi.Input
+
+	ToOIDCModifyGroupNamesOutput() OIDCModifyGroupNamesOutput
+	ToOIDCModifyGroupNamesOutputWithContext(context.Context) OIDCModifyGroupNamesOutput
+}
+
+type OIDCModifyGroupNamesArgs struct {
+	// The string added before every group name.
+	Prefix pulumi.StringPtrInput `pulumi:"prefix"`
+	// The string added after every group name.
+	Suffix pulumi.StringPtrInput `pulumi:"suffix"`
+}
+
+func (OIDCModifyGroupNamesArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCModifyGroupNames)(nil)).Elem()
+}
+
+func (i OIDCModifyGroupNamesArgs) ToOIDCModifyGroupNamesOutput() OIDCModifyGroupNamesOutput {
+	return i.ToOIDCModifyGroupNamesOutputWithContext(context.Background())
+}
+
+func (i OIDCModifyGroupNamesArgs) ToOIDCModifyGroupNamesOutputWithContext(ctx context.Context) OIDCModifyGroupNamesOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCModifyGroupNamesOutput)
+}
+
+func (i OIDCModifyGroupNamesArgs) ToOIDCModifyGroupNamesPtrOutput() OIDCModifyGroupNamesPtrOutput {
+	return i.ToOIDCModifyGroupNamesPtrOutputWithContext(context.Background())
+}
+
+func (i OIDCModifyGroupNamesArgs) ToOIDCModifyGroupNamesPtrOutputWithContext(ctx context.Context) OIDCModifyGroupNamesPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCModifyGroupNamesOutput).ToOIDCModifyGroupNamesPtrOutputWithContext(ctx)
+}
+
+// OIDCModifyGroupNamesPtrInput is an input type that accepts OIDCModifyGroupNamesArgs, OIDCModifyGroupNamesPtr and OIDCModifyGroupNamesPtrOutput values.
+// You can construct a concrete instance of `OIDCModifyGroupNamesPtrInput` via:
+//
+//	        OIDCModifyGroupNamesArgs{...}
+//
+//	or:
+//
+//	        nil
+type OIDCModifyGroupNamesPtrInput interface {
+	pulumi.Input
+
+	ToOIDCModifyGroupNamesPtrOutput() OIDCModifyGroupNamesPtrOutput
+	ToOIDCModifyGroupNamesPtrOutputWithContext(context.Context) OIDCModifyGroupNamesPtrOutput
+}
+
+type oidcmodifyGroupNamesPtrType OIDCModifyGroupNamesArgs
+
+func OIDCModifyGroupNamesPtr(v *OIDCModifyGroupNamesArgs) OIDCModifyGroupNamesPtrInput {
+	return (*oidcmodifyGroupNamesPtrType)(v)
+}
+
+func (*oidcmodifyGroupNamesPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**OIDCModifyGroupNames)(nil)).Elem()
+}
+
+func (i *oidcmodifyGroupNamesPtrType) ToOIDCModifyGroupNamesPtrOutput() OIDCModifyGroupNamesPtrOutput {
+	return i.ToOIDCModifyGroupNamesPtrOutputWithContext(context.Background())
+}
+
+func (i *oidcmodifyGroupNamesPtrType) ToOIDCModifyGroupNamesPtrOutputWithContext(ctx context.Context) OIDCModifyGroupNamesPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCModifyGroupNamesPtrOutput)
+}
+
+type OIDCModifyGroupNamesOutput struct{ *pulumi.OutputState }
+
+func (OIDCModifyGroupNamesOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCModifyGroupNames)(nil)).Elem()
+}
+
+func (o OIDCModifyGroupNamesOutput) ToOIDCModifyGroupNamesOutput() OIDCModifyGroupNamesOutput {
+	return o
+}
+
+func (o OIDCModifyGroupNamesOutput) ToOIDCModifyGroupNamesOutputWithContext(ctx context.Context) OIDCModifyGroupNamesOutput {
+	return o
+}
+
+func (o OIDCModifyGroupNamesOutput) ToOIDCModifyGroupNamesPtrOutput() OIDCModifyGroupNamesPtrOutput {
+	return o.ToOIDCModifyGroupNamesPtrOutputWithContext(context.Background())
+}
+
+func (o OIDCModifyGroupNamesOutput) ToOIDCModifyGroupNamesPtrOutputWithContext(ctx context.Context) OIDCModifyGroupNamesPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v OIDCModifyGroupNames) *OIDCModifyGroupNames {
+		return &v
+	}).(OIDCModifyGroupNamesPtrOutput)
+}
+
+// The string added before every group name.
+func (o OIDCModifyGroupNamesOutput) Prefix() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCModifyGroupNames) *string { return v.Prefix }).(pulumi.StringPtrOutput)
+}
+
+// The string added after every group name.
+func (o OIDCModifyGroupNamesOutput) Suffix() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCModifyGroupNames) *string { return v.Suffix }).(pulumi.StringPtrOutput)
+}
+
+type OIDCModifyGroupNamesPtrOutput struct{ *pulumi.OutputState }
+
+func (OIDCModifyGroupNamesPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**OIDCModifyGroupNames)(nil)).Elem()
+}
+
+func (o OIDCModifyGroupNamesPtrOutput) ToOIDCModifyGroupNamesPtrOutput() OIDCModifyGroupNamesPtrOutput {
+	return o
+}
+
+func (o OIDCModifyGroupNamesPtrOutput) ToOIDCModifyGroupNamesPtrOutputWithContext(ctx context.Context) OIDCModifyGroupNamesPtrOutput {
+	return o
+}
+
+func (o OIDCModifyGroupNamesPtrOutput) Elem() OIDCModifyGroupNamesOutput {
+	return o.ApplyT(func(v *OIDCModifyGroupNames) OIDCModifyGroupNames {
+		if v != nil {
+			return *v
+		}
+		var ret OIDCModifyGroupNames
+		return ret
+	}).(OIDCModifyGroupNamesOutput)
+}
+
+// The string added before every group name.
+func (o OIDCModifyGroupNamesPtrOutput) Prefix() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCModifyGroupNames) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Prefix
+	}).(pulumi.StringPtrOutput)
+}
+
+// The string added after every group name.
+func (o OIDCModifyGroupNamesPtrOutput) Suffix() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *OIDCModifyGroupNames) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Suffix
+	}).(pulumi.StringPtrOutput)
+}
+
+type OIDCNewGroupFromClaims struct {
+	// The claims whose values make up the group, in order. Claims that are missing or not strings are skipped.
+	Claims []string `pulumi:"claims"`
+	// If true, Dex removes the delimiter from the claim values before joining them.
+	ClearDelimiter *bool `pulumi:"clearDelimiter"`
+	// The string that joins the prefix and the claim values.
+	Delimiter *string `pulumi:"delimiter"`
+	// The string placed before the first claim value.
+	Prefix *string `pulumi:"prefix"`
+}
+
+// OIDCNewGroupFromClaimsInput is an input type that accepts OIDCNewGroupFromClaimsArgs and OIDCNewGroupFromClaimsOutput values.
+// You can construct a concrete instance of `OIDCNewGroupFromClaimsInput` via:
+//
+//	OIDCNewGroupFromClaimsArgs{...}
+type OIDCNewGroupFromClaimsInput interface {
+	pulumi.Input
+
+	ToOIDCNewGroupFromClaimsOutput() OIDCNewGroupFromClaimsOutput
+	ToOIDCNewGroupFromClaimsOutputWithContext(context.Context) OIDCNewGroupFromClaimsOutput
+}
+
+type OIDCNewGroupFromClaimsArgs struct {
+	// The claims whose values make up the group, in order. Claims that are missing or not strings are skipped.
+	Claims pulumi.StringArrayInput `pulumi:"claims"`
+	// If true, Dex removes the delimiter from the claim values before joining them.
+	ClearDelimiter pulumi.BoolPtrInput `pulumi:"clearDelimiter"`
+	// The string that joins the prefix and the claim values.
+	Delimiter pulumi.StringPtrInput `pulumi:"delimiter"`
+	// The string placed before the first claim value.
+	Prefix pulumi.StringPtrInput `pulumi:"prefix"`
+}
+
+func (OIDCNewGroupFromClaimsArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCNewGroupFromClaims)(nil)).Elem()
+}
+
+func (i OIDCNewGroupFromClaimsArgs) ToOIDCNewGroupFromClaimsOutput() OIDCNewGroupFromClaimsOutput {
+	return i.ToOIDCNewGroupFromClaimsOutputWithContext(context.Background())
+}
+
+func (i OIDCNewGroupFromClaimsArgs) ToOIDCNewGroupFromClaimsOutputWithContext(ctx context.Context) OIDCNewGroupFromClaimsOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCNewGroupFromClaimsOutput)
+}
+
+// OIDCNewGroupFromClaimsArrayInput is an input type that accepts OIDCNewGroupFromClaimsArray and OIDCNewGroupFromClaimsArrayOutput values.
+// You can construct a concrete instance of `OIDCNewGroupFromClaimsArrayInput` via:
+//
+//	OIDCNewGroupFromClaimsArray{ OIDCNewGroupFromClaimsArgs{...} }
+type OIDCNewGroupFromClaimsArrayInput interface {
+	pulumi.Input
+
+	ToOIDCNewGroupFromClaimsArrayOutput() OIDCNewGroupFromClaimsArrayOutput
+	ToOIDCNewGroupFromClaimsArrayOutputWithContext(context.Context) OIDCNewGroupFromClaimsArrayOutput
+}
+
+type OIDCNewGroupFromClaimsArray []OIDCNewGroupFromClaimsInput
+
+func (OIDCNewGroupFromClaimsArray) ElementType() reflect.Type {
+	return reflect.TypeOf((*[]OIDCNewGroupFromClaims)(nil)).Elem()
+}
+
+func (i OIDCNewGroupFromClaimsArray) ToOIDCNewGroupFromClaimsArrayOutput() OIDCNewGroupFromClaimsArrayOutput {
+	return i.ToOIDCNewGroupFromClaimsArrayOutputWithContext(context.Background())
+}
+
+func (i OIDCNewGroupFromClaimsArray) ToOIDCNewGroupFromClaimsArrayOutputWithContext(ctx context.Context) OIDCNewGroupFromClaimsArrayOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(OIDCNewGroupFromClaimsArrayOutput)
+}
+
+type OIDCNewGroupFromClaimsOutput struct{ *pulumi.OutputState }
+
+func (OIDCNewGroupFromClaimsOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*OIDCNewGroupFromClaims)(nil)).Elem()
+}
+
+func (o OIDCNewGroupFromClaimsOutput) ToOIDCNewGroupFromClaimsOutput() OIDCNewGroupFromClaimsOutput {
+	return o
+}
+
+func (o OIDCNewGroupFromClaimsOutput) ToOIDCNewGroupFromClaimsOutputWithContext(ctx context.Context) OIDCNewGroupFromClaimsOutput {
+	return o
+}
+
+// The claims whose values make up the group, in order. Claims that are missing or not strings are skipped.
+func (o OIDCNewGroupFromClaimsOutput) Claims() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v OIDCNewGroupFromClaims) []string { return v.Claims }).(pulumi.StringArrayOutput)
+}
+
+// If true, Dex removes the delimiter from the claim values before joining them.
+func (o OIDCNewGroupFromClaimsOutput) ClearDelimiter() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v OIDCNewGroupFromClaims) *bool { return v.ClearDelimiter }).(pulumi.BoolPtrOutput)
+}
+
+// The string that joins the prefix and the claim values.
+func (o OIDCNewGroupFromClaimsOutput) Delimiter() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCNewGroupFromClaims) *string { return v.Delimiter }).(pulumi.StringPtrOutput)
+}
+
+// The string placed before the first claim value.
+func (o OIDCNewGroupFromClaimsOutput) Prefix() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v OIDCNewGroupFromClaims) *string { return v.Prefix }).(pulumi.StringPtrOutput)
+}
+
+type OIDCNewGroupFromClaimsArrayOutput struct{ *pulumi.OutputState }
+
+func (OIDCNewGroupFromClaimsArrayOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*[]OIDCNewGroupFromClaims)(nil)).Elem()
+}
+
+func (o OIDCNewGroupFromClaimsArrayOutput) ToOIDCNewGroupFromClaimsArrayOutput() OIDCNewGroupFromClaimsArrayOutput {
+	return o
+}
+
+func (o OIDCNewGroupFromClaimsArrayOutput) ToOIDCNewGroupFromClaimsArrayOutputWithContext(ctx context.Context) OIDCNewGroupFromClaimsArrayOutput {
+	return o
+}
+
+func (o OIDCNewGroupFromClaimsArrayOutput) Index(i pulumi.IntInput) OIDCNewGroupFromClaimsOutput {
+	return pulumi.All(o, i).ApplyT(func(vs []interface{}) OIDCNewGroupFromClaims {
+		return vs[0].([]OIDCNewGroupFromClaims)[vs[1].(int)]
+	}).(OIDCNewGroupFromClaimsOutput)
+}
+
 func init() {
 	pulumi.RegisterInputType(reflect.TypeOf((*GitHubOrgInput)(nil)).Elem(), GitHubOrgArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GitHubOrgArrayInput)(nil)).Elem(), GitHubOrgArray{})
@@ -1053,8 +2143,18 @@ func init() {
 	pulumi.RegisterInputType(reflect.TypeOf((*LdapUserSearchInput)(nil)).Elem(), LdapUserSearchArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*OIDCClaimMappingInput)(nil)).Elem(), OIDCClaimMappingArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*OIDCClaimMappingPtrInput)(nil)).Elem(), OIDCClaimMappingArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCClaimModificationsInput)(nil)).Elem(), OIDCClaimModificationsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCClaimModificationsPtrInput)(nil)).Elem(), OIDCClaimModificationsArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*OIDCConfigInput)(nil)).Elem(), OIDCConfigArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*OIDCConfigPtrInput)(nil)).Elem(), OIDCConfigArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCDiscoveryOverridesInput)(nil)).Elem(), OIDCDiscoveryOverridesArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCDiscoveryOverridesPtrInput)(nil)).Elem(), OIDCDiscoveryOverridesArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCFilterGroupClaimsInput)(nil)).Elem(), OIDCFilterGroupClaimsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCFilterGroupClaimsPtrInput)(nil)).Elem(), OIDCFilterGroupClaimsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCModifyGroupNamesInput)(nil)).Elem(), OIDCModifyGroupNamesArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCModifyGroupNamesPtrInput)(nil)).Elem(), OIDCModifyGroupNamesArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCNewGroupFromClaimsInput)(nil)).Elem(), OIDCNewGroupFromClaimsArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*OIDCNewGroupFromClaimsArrayInput)(nil)).Elem(), OIDCNewGroupFromClaimsArray{})
 	pulumi.RegisterOutputType(GitHubOrgOutput{})
 	pulumi.RegisterOutputType(GitHubOrgArrayOutput{})
 	pulumi.RegisterOutputType(LdapGroupSearchOutput{})
@@ -1064,6 +2164,16 @@ func init() {
 	pulumi.RegisterOutputType(LdapUserSearchOutput{})
 	pulumi.RegisterOutputType(OIDCClaimMappingOutput{})
 	pulumi.RegisterOutputType(OIDCClaimMappingPtrOutput{})
+	pulumi.RegisterOutputType(OIDCClaimModificationsOutput{})
+	pulumi.RegisterOutputType(OIDCClaimModificationsPtrOutput{})
 	pulumi.RegisterOutputType(OIDCConfigOutput{})
 	pulumi.RegisterOutputType(OIDCConfigPtrOutput{})
+	pulumi.RegisterOutputType(OIDCDiscoveryOverridesOutput{})
+	pulumi.RegisterOutputType(OIDCDiscoveryOverridesPtrOutput{})
+	pulumi.RegisterOutputType(OIDCFilterGroupClaimsOutput{})
+	pulumi.RegisterOutputType(OIDCFilterGroupClaimsPtrOutput{})
+	pulumi.RegisterOutputType(OIDCModifyGroupNamesOutput{})
+	pulumi.RegisterOutputType(OIDCModifyGroupNamesPtrOutput{})
+	pulumi.RegisterOutputType(OIDCNewGroupFromClaimsOutput{})
+	pulumi.RegisterOutputType(OIDCNewGroupFromClaimsArrayOutput{})
 }

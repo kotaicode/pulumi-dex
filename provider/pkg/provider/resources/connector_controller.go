@@ -96,9 +96,9 @@ type connectorController[A, S any] struct {
 	// config cannot be read; it must not contain config values.
 	decode func(remote *api.Connector, prior A) (A, error)
 
-	// requires refuses inputs that the connected Dex would store without
-	// applying them, such as a field an older Dex line does not know.
-	requires func(cfg provider.DexConfig, args A) error
+	// requires returns the features that args need from the connected Dex,
+	// such as a field an older Dex line would store without applying it.
+	requires func(args A) []provider.Feature
 
 	// The generic Connector sets these. Its type is an input, so it reads a
 	// connector of any type; the rest keeps its own checks and messages.
@@ -133,23 +133,24 @@ func (c connectorController[A, S]) connector(args A) (*api.Connector, error) {
 // drop them. A preview runs it as soon as the server version is known; while
 // the provider configuration is unknown, the update itself runs it.
 func (c connectorController[A, S]) require(ctx context.Context, dryRun bool, op string, args A, manageGrantTypes bool) error {
-	if c.requires == nil && !manageGrantTypes {
+	var needed []provider.Feature
+	if manageGrantTypes {
+		needed = append(needed, provider.ConnectorGrantTypes)
+	}
+	if c.requires != nil {
+		needed = append(needed, c.requires(args)...)
+	}
+	if len(needed) == 0 {
 		return nil
 	}
 	cfg := infer.GetConfig[provider.DexConfig](ctx)
 	if dryRun && cfg.Server == nil {
 		return nil
 	}
-	if manageGrantTypes {
-		if err := cfg.Require(provider.ConnectorGrantTypes); err != nil {
+	for _, f := range needed {
+		if err := cfg.Require(f); err != nil {
 			return provider.WrapError(op, c.kind, c.id(args), err)
 		}
-	}
-	if c.requires == nil {
-		return nil
-	}
-	if err := c.requires(cfg, args); err != nil {
-		return provider.WrapError(op, c.kind, c.id(args), err)
 	}
 	return nil
 }

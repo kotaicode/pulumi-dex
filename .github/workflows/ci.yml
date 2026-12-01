@@ -146,10 +146,13 @@ jobs:
 
       # Dex v2.46 as the upstream OpenID Connect provider for the OIDC connector
       # tests, in both legs: without TLS (test/dex/upstream.yaml) and over TLS
-      # with the per-run certificate (test/dex/upstream-tls.yaml).
+      # with the per-run certificate (test/dex/upstream-tls.yaml). The second
+      # host name of the first lets the issuerAlias test reach it under a name
+      # its issuer does not use.
       - name: Start the upstream OIDC providers
         run: |
-          docker run -d --name dex-upstream --network dex-test -p 127.0.0.1:5560:5560 -p 127.0.0.1:5561:5561 \
+          docker run -d --name dex-upstream --network dex-test --network-alias dex-upstream-alias \
+            -p 127.0.0.1:5560:5560 -p 127.0.0.1:5561:5561 \
             -v "$PWD/test/dex/upstream.yaml:/etc/dex/config.yaml:ro" \
             "$UPSTREAM_IMAGE" dex serve /etc/dex/config.yaml
           docker run -d --name dex-upstream-tls --network dex-test -p 127.0.0.1:5562:5562 -p 127.0.0.1:5563:5563 \
@@ -208,10 +211,12 @@ jobs:
           DEX_UPSTREAM_HOST: 127.0.0.1:5561
           DEX_UPSTREAM_ISSUER: http://dex-upstream:5560/dex
           DEX_UPSTREAM_ADDR: 127.0.0.1:5560
+          DEX_UPSTREAM_ALIAS_ISSUER: http://dex-upstream-alias:5560/dex
           DEX_UPSTREAM_TLS_HOST: 127.0.0.1:5563
           DEX_UPSTREAM_TLS_ISSUER: https://dex-upstream-tls:5562/dex
           DEX_UPSTREAM_TLS_ADDR: 127.0.0.1:5562
           DEX_UPSTREAM_CA: ${{ runner.temp }}/ldap-certs/ca.crt
+          DEX_UPSTREAM_WRONG_CA: ${{ runner.temp }}/ldap-certs/wrong-ca.crt
 
       - name: Run the session and logout suite
         if: matrix.dex.version == 'v2.46.1'
@@ -224,6 +229,16 @@ jobs:
           # Dex reaches the runner through the host gateway, not its loopback.
           DEX_SESSIONS_RECEIVER_LISTEN: 0.0.0.0:0
           DEX_SESSIONS_RECEIVER_HOST: host.docker.internal
+          # The upstream OIDC providers, for the upstream logout test.
+          DEX_UPSTREAM_HOST: 127.0.0.1:5561
+          DEX_UPSTREAM_ISSUER: http://dex-upstream:5560/dex
+          DEX_UPSTREAM_ADDR: 127.0.0.1:5560
+          DEX_UPSTREAM_ALIAS_ISSUER: http://dex-upstream-alias:5560/dex
+          DEX_UPSTREAM_TLS_HOST: 127.0.0.1:5563
+          DEX_UPSTREAM_TLS_ISSUER: https://dex-upstream-tls:5562/dex
+          DEX_UPSTREAM_TLS_ADDR: 127.0.0.1:5562
+          DEX_UPSTREAM_CA: ${{ runner.temp }}/ldap-certs/ca.crt
+          DEX_UPSTREAM_WRONG_CA: ${{ runner.temp }}/ldap-certs/wrong-ca.crt
 
       - name: Dex and OpenLDAP logs
         if: failure()

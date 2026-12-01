@@ -153,12 +153,14 @@ func (c *sessionsClient) stored(t *testing.T) *api.Client {
 // browser is one browser: a cookie jar that keeps Dex's session cookie. It
 // logs in through connector (the LDAP connector unless set) as user (alice
 // from test/ldap/seed.ldif unless set), with the password user +
-// "-synthetic-password".
+// "-synthetic-password". It approves a consent screen only when
+// approveConsent is set; otherwise one fails the test.
 type browser struct {
-	issuer    string
-	http      *http.Client
-	user      string
-	connector string
+	issuer         string
+	http           *http.Client
+	user           string
+	connector      string
+	approveConsent bool
 }
 
 func newBrowser(t *testing.T, issuer string) *browser {
@@ -207,9 +209,8 @@ func (b *browser) do(t *testing.T, method, target string, form url.Values) page 
 // authorize starts an authorization request for clientID through b.connector
 // and follows Dex, and any upstream provider it redirects to, until Dex
 // redirects to the client. If a login form appears, it logs in as b.user, or
-// stops there when login is false; a consent screen it approves. It returns
-// the authorization code ("" when it stopped at the form) and whether a login
-// form appeared.
+// stops there when login is false. It returns the authorization code ("" when
+// it stopped at the form) and whether a login form appeared.
 func (b *browser) authorize(t *testing.T, clientID string, login bool) (code string, loginShown bool) {
 	t.Helper()
 	return b.authorizeWith(t, clientID, login, nil)
@@ -218,14 +219,44 @@ func (b *browser) authorize(t *testing.T, clientID string, login bool) (code str
 // authorizeWith is authorize with extra authorization request parameters.
 func (b *browser) authorizeWith(t *testing.T, clientID string, login bool, extra url.Values) (code string, loginShown bool) {
 	t.Helper()
+	f := b.follow(t, clientID, login, extra)
+	if f.failed != nil {
+		t.Fatalf("authorization for %s: HTTP %d at %s", clientID, f.failed.status, f.failed.url.Path)
+	}
+	return f.code, f.loginShown
+}
+
+// flow is where an authorization request ended.
+type flow struct {
+	code       string
+	loginShown bool
+	// upstream is the first request to another host than Dex's: the
+	// authorization request a connector sends to its upstream provider.
+	upstream *url.URL
+	// failed is the page where the flow stopped with an error.
+	failed *page
+}
+
+// follow runs an authorization request like authorizeWith, but returns where
+// it ended instead of failing the test on an error page.
+func (b *browser) follow(t *testing.T, clientID string, login bool, extra url.Values) flow {
+	t.Helper()
 	q := url.Values{"client_id": {clientID}, "redirect_uri": {browserRedirectURI}, "response_type": {"code"},
 		"scope": {"openid email offline_access"}, "state": {"browser-state"}}
 	for k, v := range extra {
 		q[k] = v
 	}
+	issuer, err := url.Parse(b.issuer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f flow
 	method, next, form := http.MethodGet, b.issuer+"/auth/"+b.connector+"?"+q.Encode(), url.Values(nil)
 	for range 20 {
 		pg := b.do(t, method, next, form)
+		if f.upstream == nil && pg.url.Host != issuer.Host {
+			f.upstream = pg.url
+		}
 		switch {
 		case pg.status/100 == 3:
 			loc, err := pg.url.Parse(pg.location)
@@ -236,32 +267,37 @@ func (b *browser) authorizeWith(t *testing.T, clientID string, login bool, extra
 				if e := loc.Query().Get("error"); e != "" {
 					t.Fatalf("authorization for %s: %s: %s", clientID, e, loc.Query().Get("error_description"))
 				}
-				return loc.Query().Get("code"), loginShown
+				f.code = loc.Query().Get("code")
+				return f
 			}
 			method, next, form = http.MethodGet, loc.String(), nil
 		case pg.status == http.StatusOK && strings.Contains(pg.body, `name="password"`):
-			if loginShown {
+			if f.loginShown {
 				t.Fatalf("Dex showed the login form again: the login as %s failed", b.user)
 			}
-			loginShown = true
+			f.loginShown = true
 			if !login {
-				return "", true
+				return f
 			}
 			// The form posts back to the URL that showed it.
 			method, next, form = http.MethodPost, pg.url.String(), url.Values{"login": {b.user}, "password": {b.user + "-synthetic-password"}}
 		case pg.status == http.StatusOK && strings.Contains(pg.body, `name="approval"`):
 			// Dex asks for consent unless its config sets skipApprovalScreen.
+			if !b.approveConsent {
+				t.Fatalf("authorization for %s: unexpected consent screen at %s", clientID, pg.url.Path)
+			}
 			req := approvalRequest.FindStringSubmatch(pg.body)
 			if req == nil {
 				t.Fatalf("authorization for %s: consent screen without a request ID", clientID)
 			}
 			method, next, form = http.MethodPost, pg.url.String(), url.Values{"req": {req[1]}, "approval": {"approve"}}
 		default:
-			t.Fatalf("authorization for %s: HTTP %d at %s", clientID, pg.status, pg.url.Path)
+			f.failed = &pg
+			return f
 		}
 	}
 	t.Fatalf("authorization for %s: too many redirects", clientID)
-	return "", false
+	return f
 }
 
 // approvalRequest finds the authorization request ID in Dex's consent screen.

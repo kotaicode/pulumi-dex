@@ -48,6 +48,11 @@ var (
 	// ConnectorGrantTypes is a connector's grant_types, added in Dex v2.46.0.
 	// Dex v2.45 drops it, so the connector would serve every grant type.
 	ConnectorGrantTypes = Feature{Name: "grantTypes on connectors", MinAPI: 4, MinServer: "v2.46"}
+	// ConnectorOIDCUserInfoURL and ConnectorOIDCEndSessionURL are discovery
+	// overrides of Dex's OIDC connector, added in Dex v2.46.0. Dex v2.45
+	// ignores them, so it would keep using the discovered endpoints.
+	ConnectorOIDCUserInfoURL   = Feature{Name: "Connector.oidcConfig.providerDiscoveryOverrides.userInfoUrl", MinAPI: 4, MinServer: "v2.46"}
+	ConnectorOIDCEndSessionURL = Feature{Name: "Connector.oidcConfig.providerDiscoveryOverrides.endSessionUrl", MinAPI: 4, MinServer: "v2.46"}
 )
 
 // Supported Dex lines: v2.45 (API 3) and v2.46 (API 4).

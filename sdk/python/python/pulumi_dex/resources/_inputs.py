@@ -25,8 +25,18 @@ __all__ = [
     'LdapUserSearchArgsDict',
     'OIDCClaimMappingArgs',
     'OIDCClaimMappingArgsDict',
+    'OIDCClaimModificationsArgs',
+    'OIDCClaimModificationsArgsDict',
     'OIDCConfigArgs',
     'OIDCConfigArgsDict',
+    'OIDCDiscoveryOverridesArgs',
+    'OIDCDiscoveryOverridesArgsDict',
+    'OIDCFilterGroupClaimsArgs',
+    'OIDCFilterGroupClaimsArgsDict',
+    'OIDCModifyGroupNamesArgs',
+    'OIDCModifyGroupNamesArgsDict',
+    'OIDCNewGroupFromClaimsArgs',
+    'OIDCNewGroupFromClaimsArgsDict',
 ]
 
 class GitHubOrgArgsDict(TypedDict):
@@ -446,20 +456,28 @@ class OIDCClaimMappingArgsDict(TypedDict):
     """
     The OIDC claim key that contains the user's group memberships.
     """
+    preferred_username_key: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The OIDC claim key that contains the user's preferred username.
+    """
 
 @pulumi.input_type
 class OIDCClaimMappingArgs:
     def __init__(__self__, *,
                  email_key: pulumi.Input[Optional[_builtins.str]] = None,
-                 groups_key: pulumi.Input[Optional[_builtins.str]] = None):
+                 groups_key: pulumi.Input[Optional[_builtins.str]] = None,
+                 preferred_username_key: pulumi.Input[Optional[_builtins.str]] = None):
         """
         :param pulumi.Input[_builtins.str] email_key: The OIDC claim key that contains the user's email address.
         :param pulumi.Input[_builtins.str] groups_key: The OIDC claim key that contains the user's group memberships.
+        :param pulumi.Input[_builtins.str] preferred_username_key: The OIDC claim key that contains the user's preferred username.
         """
         if email_key is not None:
             pulumi.set(__self__, "email_key", email_key)
         if groups_key is not None:
             pulumi.set(__self__, "groups_key", groups_key)
+        if preferred_username_key is not None:
+            pulumi.set(__self__, "preferred_username_key", preferred_username_key)
 
     @_builtins.property
     @pulumi.getter(name="emailKey")
@@ -485,6 +503,87 @@ class OIDCClaimMappingArgs:
     def groups_key(self, value: pulumi.Input[Optional[_builtins.str]]):
         pulumi.set(self, "groups_key", value)
 
+    @_builtins.property
+    @pulumi.getter(name="preferredUsernameKey")
+    def preferred_username_key(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The OIDC claim key that contains the user's preferred username.
+        """
+        return pulumi.get(self, "preferred_username_key")
+
+    @preferred_username_key.setter
+    def preferred_username_key(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "preferred_username_key", value)
+
+
+class OIDCClaimModificationsArgsDict(TypedDict):
+    filter_group_claims: NotRequired[pulumi.Input[Optional['OIDCFilterGroupClaimsArgsDict']]]
+    """
+    Keeps only the groups that match a regular expression.
+    """
+    modify_group_names: NotRequired[pulumi.Input[Optional['OIDCModifyGroupNamesArgsDict']]]
+    """
+    Adds a prefix and a suffix to the name of every group read from the groups claim.
+    """
+    new_group_from_claims: NotRequired[pulumi.Input[Optional[Sequence[pulumi.Input['OIDCNewGroupFromClaimsArgsDict']]]]]
+    """
+    Groups built from claim values, added after the user's groups in this order.
+    """
+
+@pulumi.input_type
+class OIDCClaimModificationsArgs:
+    def __init__(__self__, *,
+                 filter_group_claims: pulumi.Input[Optional['OIDCFilterGroupClaimsArgs']] = None,
+                 modify_group_names: pulumi.Input[Optional['OIDCModifyGroupNamesArgs']] = None,
+                 new_group_from_claims: pulumi.Input[Optional[Sequence[pulumi.Input['OIDCNewGroupFromClaimsArgs']]]] = None):
+        """
+        :param pulumi.Input['OIDCFilterGroupClaimsArgs'] filter_group_claims: Keeps only the groups that match a regular expression.
+        :param pulumi.Input['OIDCModifyGroupNamesArgs'] modify_group_names: Adds a prefix and a suffix to the name of every group read from the groups claim.
+        :param pulumi.Input[Sequence[pulumi.Input['OIDCNewGroupFromClaimsArgs']]] new_group_from_claims: Groups built from claim values, added after the user's groups in this order.
+        """
+        if filter_group_claims is not None:
+            pulumi.set(__self__, "filter_group_claims", filter_group_claims)
+        if modify_group_names is not None:
+            pulumi.set(__self__, "modify_group_names", modify_group_names)
+        if new_group_from_claims is not None:
+            pulumi.set(__self__, "new_group_from_claims", new_group_from_claims)
+
+    @_builtins.property
+    @pulumi.getter(name="filterGroupClaims")
+    def filter_group_claims(self) -> pulumi.Input[Optional['OIDCFilterGroupClaimsArgs']]:
+        """
+        Keeps only the groups that match a regular expression.
+        """
+        return pulumi.get(self, "filter_group_claims")
+
+    @filter_group_claims.setter
+    def filter_group_claims(self, value: pulumi.Input[Optional['OIDCFilterGroupClaimsArgs']]):
+        pulumi.set(self, "filter_group_claims", value)
+
+    @_builtins.property
+    @pulumi.getter(name="modifyGroupNames")
+    def modify_group_names(self) -> pulumi.Input[Optional['OIDCModifyGroupNamesArgs']]:
+        """
+        Adds a prefix and a suffix to the name of every group read from the groups claim.
+        """
+        return pulumi.get(self, "modify_group_names")
+
+    @modify_group_names.setter
+    def modify_group_names(self, value: pulumi.Input[Optional['OIDCModifyGroupNamesArgs']]):
+        pulumi.set(self, "modify_group_names", value)
+
+    @_builtins.property
+    @pulumi.getter(name="newGroupFromClaims")
+    def new_group_from_claims(self) -> pulumi.Input[Optional[Sequence[pulumi.Input['OIDCNewGroupFromClaimsArgs']]]]:
+        """
+        Groups built from claim values, added after the user's groups in this order.
+        """
+        return pulumi.get(self, "new_group_from_claims")
+
+    @new_group_from_claims.setter
+    def new_group_from_claims(self, value: pulumi.Input[Optional[Sequence[pulumi.Input['OIDCNewGroupFromClaimsArgs']]]]):
+        pulumi.set(self, "new_group_from_claims", value)
+
 
 class OIDCConfigArgsDict(TypedDict):
     client_id: pulumi.Input[_builtins.str]
@@ -503,13 +602,37 @@ class OIDCConfigArgsDict(TypedDict):
     """
     The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
     """
+    acr_values: NotRequired[pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]]
+    """
+    Authentication context class references Dex requests from the provider (the acr_values parameter), in order of preference.
+    """
+    allowed_groups: NotRequired[pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]]
+    """
+    If set, only members of at least one of these groups can log in, and the user's groups are limited to these. Needs insecureEnableGroups.
+    """
+    basic_auth_unsupported: NotRequired[pulumi.Input[Optional[_builtins.bool]]]
+    """
+    If true, Dex sends the client ID and secret in the token request body instead of HTTP basic authentication. Unset, Dex decides by the issuer: body for Okta, basic authentication otherwise.
+    """
     claim_mapping: NotRequired[pulumi.Input[Optional['OIDCClaimMappingArgsDict']]]
     """
     Mapping of OIDC claims to Dex user attributes.
     """
+    claim_modifications: NotRequired[pulumi.Input[Optional['OIDCClaimModificationsArgsDict']]]
+    """
+    Changes to the groups Dex derives from the claims.
+    """
     extra: NotRequired[pulumi.Input[Optional[Mapping[str, Any]]]]
     """
-    Additional OIDC configuration fields as key-value pairs.
+    Additional OIDC configuration fields as key-value pairs. A key that a typed field sets cannot also be set here.
+    """
+    get_user_info: NotRequired[pulumi.Input[Optional[_builtins.bool]]]
+    """
+    If true, Dex also reads the user's claims from the provider's userinfo endpoint.
+    """
+    insecure_enable_groups: NotRequired[pulumi.Input[Optional[_builtins.bool]]]
+    """
+    If true, Dex reads the user's groups from the groups claim (see claimMapping.groupsKey). Without it, users get no groups from this connector, and allowedGroups and the group modifications have no groups to work on.
     """
     insecure_issuer: NotRequired[pulumi.Input[Optional[_builtins.bool]]]
     """
@@ -519,9 +642,41 @@ class OIDCConfigArgsDict(TypedDict):
     """
     If true, skip verification of the 'email_verified' claim. Not recommended for production.
     """
+    insecure_skip_verify: NotRequired[pulumi.Input[Optional[_builtins.bool]]]
+    """
+    If true, Dex does not verify the provider's TLS certificate. Not recommended for production.
+    """
+    issuer_alias: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The issuer that the provider's discovery document and ID tokens name, when it differs from issuer, the URL Dex fetches the discovery document from. Without it, Dex refuses such a provider.
+    """
+    override_claim_mapping: NotRequired[pulumi.Input[Optional[_builtins.bool]]]
+    """
+    If true, claimMapping applies even when the standard claim (preferred_username, email, groups) is present. By default, claimMapping is used only when the standard claim is missing.
+    """
+    pkce_challenge: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The PKCE method Dex uses with the provider: 'S256' or 'plain'. Unset, Dex picks the best method the provider's discovery document offers, or none.
+    """
+    prompt_type: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The prompt parameter Dex sends to the provider when a client requests offline_access. Defaults to 'consent'.
+    """
+    provider_discovery_overrides: NotRequired[pulumi.Input[Optional['OIDCDiscoveryOverridesArgsDict']]]
+    """
+    Endpoints that replace the ones in the provider's discovery document.
+    """
+    root_cas: NotRequired[pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]]
+    """
+    CA certificates Dex trusts for the provider, in addition to the system roots. Dex reads each entry as a file path on the Dex host first, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files.
+    """
     scopes: NotRequired[pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]]
     """
     List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
+    """
+    user_id_key: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The claim Dex uses as the user ID. Defaults to 'sub'.
     """
     user_name_key: NotRequired[pulumi.Input[Optional[_builtins.str]]]
     """
@@ -535,32 +690,72 @@ class OIDCConfigArgs:
                  client_secret: pulumi.Input[_builtins.str],
                  issuer: pulumi.Input[_builtins.str],
                  redirect_uri: pulumi.Input[_builtins.str],
+                 acr_values: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 allowed_groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 basic_auth_unsupported: pulumi.Input[Optional[_builtins.bool]] = None,
                  claim_mapping: pulumi.Input[Optional['OIDCClaimMappingArgs']] = None,
+                 claim_modifications: pulumi.Input[Optional['OIDCClaimModificationsArgs']] = None,
                  extra: pulumi.Input[Optional[Mapping[str, Any]]] = None,
+                 get_user_info: pulumi.Input[Optional[_builtins.bool]] = None,
+                 insecure_enable_groups: pulumi.Input[Optional[_builtins.bool]] = None,
                  insecure_issuer: pulumi.Input[Optional[_builtins.bool]] = None,
                  insecure_skip_email_verified: pulumi.Input[Optional[_builtins.bool]] = None,
+                 insecure_skip_verify: pulumi.Input[Optional[_builtins.bool]] = None,
+                 issuer_alias: pulumi.Input[Optional[_builtins.str]] = None,
+                 override_claim_mapping: pulumi.Input[Optional[_builtins.bool]] = None,
+                 pkce_challenge: pulumi.Input[Optional[_builtins.str]] = None,
+                 prompt_type: pulumi.Input[Optional[_builtins.str]] = None,
+                 provider_discovery_overrides: pulumi.Input[Optional['OIDCDiscoveryOverridesArgs']] = None,
+                 root_cas: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  scopes: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 user_id_key: pulumi.Input[Optional[_builtins.str]] = None,
                  user_name_key: pulumi.Input[Optional[_builtins.str]] = None):
         """
         :param pulumi.Input[_builtins.str] client_id: The OIDC client ID.
         :param pulumi.Input[_builtins.str] client_secret: The OIDC client secret.
         :param pulumi.Input[_builtins.str] issuer: The OIDC issuer URL (e.g., 'https://accounts.google.com').
         :param pulumi.Input[_builtins.str] redirect_uri: The redirect URI registered with the OIDC provider. Must match Dex's callback URL.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] acr_values: Authentication context class references Dex requests from the provider (the acr_values parameter), in order of preference.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] allowed_groups: If set, only members of at least one of these groups can log in, and the user's groups are limited to these. Needs insecureEnableGroups.
+        :param pulumi.Input[_builtins.bool] basic_auth_unsupported: If true, Dex sends the client ID and secret in the token request body instead of HTTP basic authentication. Unset, Dex decides by the issuer: body for Okta, basic authentication otherwise.
         :param pulumi.Input['OIDCClaimMappingArgs'] claim_mapping: Mapping of OIDC claims to Dex user attributes.
-        :param pulumi.Input[Mapping[str, Any]] extra: Additional OIDC configuration fields as key-value pairs.
+        :param pulumi.Input['OIDCClaimModificationsArgs'] claim_modifications: Changes to the groups Dex derives from the claims.
+        :param pulumi.Input[Mapping[str, Any]] extra: Additional OIDC configuration fields as key-value pairs. A key that a typed field sets cannot also be set here.
+        :param pulumi.Input[_builtins.bool] get_user_info: If true, Dex also reads the user's claims from the provider's userinfo endpoint.
+        :param pulumi.Input[_builtins.bool] insecure_enable_groups: If true, Dex reads the user's groups from the groups claim (see claimMapping.groupsKey). Without it, users get no groups from this connector, and allowedGroups and the group modifications have no groups to work on.
         :param pulumi.Input[_builtins.bool] insecure_issuer: Deprecated: Dex has no such setting, so this never had an effect. The provider still writes it to the connector config. If your provider's discovery issuer differs from its issuer, use issuerAlias.
         :param pulumi.Input[_builtins.bool] insecure_skip_email_verified: If true, skip verification of the 'email_verified' claim. Not recommended for production.
+        :param pulumi.Input[_builtins.bool] insecure_skip_verify: If true, Dex does not verify the provider's TLS certificate. Not recommended for production.
+        :param pulumi.Input[_builtins.str] issuer_alias: The issuer that the provider's discovery document and ID tokens name, when it differs from issuer, the URL Dex fetches the discovery document from. Without it, Dex refuses such a provider.
+        :param pulumi.Input[_builtins.bool] override_claim_mapping: If true, claimMapping applies even when the standard claim (preferred_username, email, groups) is present. By default, claimMapping is used only when the standard claim is missing.
+        :param pulumi.Input[_builtins.str] pkce_challenge: The PKCE method Dex uses with the provider: 'S256' or 'plain'. Unset, Dex picks the best method the provider's discovery document offers, or none.
+        :param pulumi.Input[_builtins.str] prompt_type: The prompt parameter Dex sends to the provider when a client requests offline_access. Defaults to 'consent'.
+        :param pulumi.Input['OIDCDiscoveryOverridesArgs'] provider_discovery_overrides: Endpoints that replace the ones in the provider's discovery document.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] root_cas: CA certificates Dex trusts for the provider, in addition to the system roots. Dex reads each entry as a file path on the Dex host first, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] scopes: List of OIDC scopes to request (e.g., 'openid', 'profile', 'email'). Defaults to ['openid', 'profile', 'email'] if not specified.
+        :param pulumi.Input[_builtins.str] user_id_key: The claim Dex uses as the user ID. Defaults to 'sub'.
         :param pulumi.Input[_builtins.str] user_name_key: The claim key to use as the username (e.g., 'preferred_username', 'email', 'sub').
         """
         pulumi.set(__self__, "client_id", client_id)
         pulumi.set(__self__, "client_secret", client_secret)
         pulumi.set(__self__, "issuer", issuer)
         pulumi.set(__self__, "redirect_uri", redirect_uri)
+        if acr_values is not None:
+            pulumi.set(__self__, "acr_values", acr_values)
+        if allowed_groups is not None:
+            pulumi.set(__self__, "allowed_groups", allowed_groups)
+        if basic_auth_unsupported is not None:
+            pulumi.set(__self__, "basic_auth_unsupported", basic_auth_unsupported)
         if claim_mapping is not None:
             pulumi.set(__self__, "claim_mapping", claim_mapping)
+        if claim_modifications is not None:
+            pulumi.set(__self__, "claim_modifications", claim_modifications)
         if extra is not None:
             pulumi.set(__self__, "extra", extra)
+        if get_user_info is not None:
+            pulumi.set(__self__, "get_user_info", get_user_info)
+        if insecure_enable_groups is not None:
+            pulumi.set(__self__, "insecure_enable_groups", insecure_enable_groups)
         if insecure_issuer is not None:
             warnings.warn("""Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.""", DeprecationWarning)
             pulumi.log.warn("""insecure_issuer is deprecated: Dex has no such setting; it never had an effect. If your provider's discovery issuer differs from its issuer, use issuerAlias.""")
@@ -568,8 +763,24 @@ class OIDCConfigArgs:
             pulumi.set(__self__, "insecure_issuer", insecure_issuer)
         if insecure_skip_email_verified is not None:
             pulumi.set(__self__, "insecure_skip_email_verified", insecure_skip_email_verified)
+        if insecure_skip_verify is not None:
+            pulumi.set(__self__, "insecure_skip_verify", insecure_skip_verify)
+        if issuer_alias is not None:
+            pulumi.set(__self__, "issuer_alias", issuer_alias)
+        if override_claim_mapping is not None:
+            pulumi.set(__self__, "override_claim_mapping", override_claim_mapping)
+        if pkce_challenge is not None:
+            pulumi.set(__self__, "pkce_challenge", pkce_challenge)
+        if prompt_type is not None:
+            pulumi.set(__self__, "prompt_type", prompt_type)
+        if provider_discovery_overrides is not None:
+            pulumi.set(__self__, "provider_discovery_overrides", provider_discovery_overrides)
+        if root_cas is not None:
+            pulumi.set(__self__, "root_cas", root_cas)
         if scopes is not None:
             pulumi.set(__self__, "scopes", scopes)
+        if user_id_key is not None:
+            pulumi.set(__self__, "user_id_key", user_id_key)
         if user_name_key is not None:
             pulumi.set(__self__, "user_name_key", user_name_key)
 
@@ -622,6 +833,42 @@ class OIDCConfigArgs:
         pulumi.set(self, "redirect_uri", value)
 
     @_builtins.property
+    @pulumi.getter(name="acrValues")
+    def acr_values(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Authentication context class references Dex requests from the provider (the acr_values parameter), in order of preference.
+        """
+        return pulumi.get(self, "acr_values")
+
+    @acr_values.setter
+    def acr_values(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "acr_values", value)
+
+    @_builtins.property
+    @pulumi.getter(name="allowedGroups")
+    def allowed_groups(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        If set, only members of at least one of these groups can log in, and the user's groups are limited to these. Needs insecureEnableGroups.
+        """
+        return pulumi.get(self, "allowed_groups")
+
+    @allowed_groups.setter
+    def allowed_groups(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "allowed_groups", value)
+
+    @_builtins.property
+    @pulumi.getter(name="basicAuthUnsupported")
+    def basic_auth_unsupported(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, Dex sends the client ID and secret in the token request body instead of HTTP basic authentication. Unset, Dex decides by the issuer: body for Okta, basic authentication otherwise.
+        """
+        return pulumi.get(self, "basic_auth_unsupported")
+
+    @basic_auth_unsupported.setter
+    def basic_auth_unsupported(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "basic_auth_unsupported", value)
+
+    @_builtins.property
     @pulumi.getter(name="claimMapping")
     def claim_mapping(self) -> pulumi.Input[Optional['OIDCClaimMappingArgs']]:
         """
@@ -634,16 +881,52 @@ class OIDCConfigArgs:
         pulumi.set(self, "claim_mapping", value)
 
     @_builtins.property
+    @pulumi.getter(name="claimModifications")
+    def claim_modifications(self) -> pulumi.Input[Optional['OIDCClaimModificationsArgs']]:
+        """
+        Changes to the groups Dex derives from the claims.
+        """
+        return pulumi.get(self, "claim_modifications")
+
+    @claim_modifications.setter
+    def claim_modifications(self, value: pulumi.Input[Optional['OIDCClaimModificationsArgs']]):
+        pulumi.set(self, "claim_modifications", value)
+
+    @_builtins.property
     @pulumi.getter
     def extra(self) -> pulumi.Input[Optional[Mapping[str, Any]]]:
         """
-        Additional OIDC configuration fields as key-value pairs.
+        Additional OIDC configuration fields as key-value pairs. A key that a typed field sets cannot also be set here.
         """
         return pulumi.get(self, "extra")
 
     @extra.setter
     def extra(self, value: pulumi.Input[Optional[Mapping[str, Any]]]):
         pulumi.set(self, "extra", value)
+
+    @_builtins.property
+    @pulumi.getter(name="getUserInfo")
+    def get_user_info(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, Dex also reads the user's claims from the provider's userinfo endpoint.
+        """
+        return pulumi.get(self, "get_user_info")
+
+    @get_user_info.setter
+    def get_user_info(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "get_user_info", value)
+
+    @_builtins.property
+    @pulumi.getter(name="insecureEnableGroups")
+    def insecure_enable_groups(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, Dex reads the user's groups from the groups claim (see claimMapping.groupsKey). Without it, users get no groups from this connector, and allowedGroups and the group modifications have no groups to work on.
+        """
+        return pulumi.get(self, "insecure_enable_groups")
+
+    @insecure_enable_groups.setter
+    def insecure_enable_groups(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "insecure_enable_groups", value)
 
     @_builtins.property
     @pulumi.getter(name="insecureIssuer")
@@ -671,6 +954,90 @@ class OIDCConfigArgs:
         pulumi.set(self, "insecure_skip_email_verified", value)
 
     @_builtins.property
+    @pulumi.getter(name="insecureSkipVerify")
+    def insecure_skip_verify(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, Dex does not verify the provider's TLS certificate. Not recommended for production.
+        """
+        return pulumi.get(self, "insecure_skip_verify")
+
+    @insecure_skip_verify.setter
+    def insecure_skip_verify(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "insecure_skip_verify", value)
+
+    @_builtins.property
+    @pulumi.getter(name="issuerAlias")
+    def issuer_alias(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The issuer that the provider's discovery document and ID tokens name, when it differs from issuer, the URL Dex fetches the discovery document from. Without it, Dex refuses such a provider.
+        """
+        return pulumi.get(self, "issuer_alias")
+
+    @issuer_alias.setter
+    def issuer_alias(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "issuer_alias", value)
+
+    @_builtins.property
+    @pulumi.getter(name="overrideClaimMapping")
+    def override_claim_mapping(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, claimMapping applies even when the standard claim (preferred_username, email, groups) is present. By default, claimMapping is used only when the standard claim is missing.
+        """
+        return pulumi.get(self, "override_claim_mapping")
+
+    @override_claim_mapping.setter
+    def override_claim_mapping(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "override_claim_mapping", value)
+
+    @_builtins.property
+    @pulumi.getter(name="pkceChallenge")
+    def pkce_challenge(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The PKCE method Dex uses with the provider: 'S256' or 'plain'. Unset, Dex picks the best method the provider's discovery document offers, or none.
+        """
+        return pulumi.get(self, "pkce_challenge")
+
+    @pkce_challenge.setter
+    def pkce_challenge(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "pkce_challenge", value)
+
+    @_builtins.property
+    @pulumi.getter(name="promptType")
+    def prompt_type(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The prompt parameter Dex sends to the provider when a client requests offline_access. Defaults to 'consent'.
+        """
+        return pulumi.get(self, "prompt_type")
+
+    @prompt_type.setter
+    def prompt_type(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "prompt_type", value)
+
+    @_builtins.property
+    @pulumi.getter(name="providerDiscoveryOverrides")
+    def provider_discovery_overrides(self) -> pulumi.Input[Optional['OIDCDiscoveryOverridesArgs']]:
+        """
+        Endpoints that replace the ones in the provider's discovery document.
+        """
+        return pulumi.get(self, "provider_discovery_overrides")
+
+    @provider_discovery_overrides.setter
+    def provider_discovery_overrides(self, value: pulumi.Input[Optional['OIDCDiscoveryOverridesArgs']]):
+        pulumi.set(self, "provider_discovery_overrides", value)
+
+    @_builtins.property
+    @pulumi.getter(name="rootCas")
+    def root_cas(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        CA certificates Dex trusts for the provider, in addition to the system roots. Dex reads each entry as a file path on the Dex host first, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files.
+        """
+        return pulumi.get(self, "root_cas")
+
+    @root_cas.setter
+    def root_cas(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "root_cas", value)
+
+    @_builtins.property
     @pulumi.getter
     def scopes(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
         """
@@ -683,6 +1050,18 @@ class OIDCConfigArgs:
         pulumi.set(self, "scopes", value)
 
     @_builtins.property
+    @pulumi.getter(name="userIdKey")
+    def user_id_key(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The claim Dex uses as the user ID. Defaults to 'sub'.
+        """
+        return pulumi.get(self, "user_id_key")
+
+    @user_id_key.setter
+    def user_id_key(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "user_id_key", value)
+
+    @_builtins.property
     @pulumi.getter(name="userNameKey")
     def user_name_key(self) -> pulumi.Input[Optional[_builtins.str]]:
         """
@@ -693,5 +1072,279 @@ class OIDCConfigArgs:
     @user_name_key.setter
     def user_name_key(self, value: pulumi.Input[Optional[_builtins.str]]):
         pulumi.set(self, "user_name_key", value)
+
+
+class OIDCDiscoveryOverridesArgsDict(TypedDict):
+    auth_url: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The authorization endpoint Dex redirects users to.
+    """
+    end_session_url: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The end-session endpoint Dex redirects to when a user logs out of Dex. Dex v2.46 or later, with sessions enabled; must be an absolute http or https URL.
+    """
+    jwks_url: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The URL of the provider's signing keys.
+    """
+    token_url: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The token endpoint.
+    """
+    user_info_url: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The userinfo endpoint, used with getUserInfo. Needs Dex v2.46 or later; must be an absolute http or https URL.
+    """
+
+@pulumi.input_type
+class OIDCDiscoveryOverridesArgs:
+    def __init__(__self__, *,
+                 auth_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 end_session_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 jwks_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 token_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 user_info_url: pulumi.Input[Optional[_builtins.str]] = None):
+        """
+        :param pulumi.Input[_builtins.str] auth_url: The authorization endpoint Dex redirects users to.
+        :param pulumi.Input[_builtins.str] end_session_url: The end-session endpoint Dex redirects to when a user logs out of Dex. Dex v2.46 or later, with sessions enabled; must be an absolute http or https URL.
+        :param pulumi.Input[_builtins.str] jwks_url: The URL of the provider's signing keys.
+        :param pulumi.Input[_builtins.str] token_url: The token endpoint.
+        :param pulumi.Input[_builtins.str] user_info_url: The userinfo endpoint, used with getUserInfo. Needs Dex v2.46 or later; must be an absolute http or https URL.
+        """
+        if auth_url is not None:
+            pulumi.set(__self__, "auth_url", auth_url)
+        if end_session_url is not None:
+            pulumi.set(__self__, "end_session_url", end_session_url)
+        if jwks_url is not None:
+            pulumi.set(__self__, "jwks_url", jwks_url)
+        if token_url is not None:
+            pulumi.set(__self__, "token_url", token_url)
+        if user_info_url is not None:
+            pulumi.set(__self__, "user_info_url", user_info_url)
+
+    @_builtins.property
+    @pulumi.getter(name="authUrl")
+    def auth_url(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The authorization endpoint Dex redirects users to.
+        """
+        return pulumi.get(self, "auth_url")
+
+    @auth_url.setter
+    def auth_url(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "auth_url", value)
+
+    @_builtins.property
+    @pulumi.getter(name="endSessionUrl")
+    def end_session_url(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The end-session endpoint Dex redirects to when a user logs out of Dex. Dex v2.46 or later, with sessions enabled; must be an absolute http or https URL.
+        """
+        return pulumi.get(self, "end_session_url")
+
+    @end_session_url.setter
+    def end_session_url(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "end_session_url", value)
+
+    @_builtins.property
+    @pulumi.getter(name="jwksUrl")
+    def jwks_url(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The URL of the provider's signing keys.
+        """
+        return pulumi.get(self, "jwks_url")
+
+    @jwks_url.setter
+    def jwks_url(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "jwks_url", value)
+
+    @_builtins.property
+    @pulumi.getter(name="tokenUrl")
+    def token_url(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The token endpoint.
+        """
+        return pulumi.get(self, "token_url")
+
+    @token_url.setter
+    def token_url(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "token_url", value)
+
+    @_builtins.property
+    @pulumi.getter(name="userInfoUrl")
+    def user_info_url(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The userinfo endpoint, used with getUserInfo. Needs Dex v2.46 or later; must be an absolute http or https URL.
+        """
+        return pulumi.get(self, "user_info_url")
+
+    @user_info_url.setter
+    def user_info_url(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "user_info_url", value)
+
+
+class OIDCFilterGroupClaimsArgsDict(TypedDict):
+    groups_filter: pulumi.Input[_builtins.str]
+    """
+    A Go regular expression (RE2 syntax); groups that do not match are dropped. It matches anywhere in the name unless anchored with ^ and $.
+    """
+
+@pulumi.input_type
+class OIDCFilterGroupClaimsArgs:
+    def __init__(__self__, *,
+                 groups_filter: pulumi.Input[_builtins.str]):
+        """
+        :param pulumi.Input[_builtins.str] groups_filter: A Go regular expression (RE2 syntax); groups that do not match are dropped. It matches anywhere in the name unless anchored with ^ and $.
+        """
+        pulumi.set(__self__, "groups_filter", groups_filter)
+
+    @_builtins.property
+    @pulumi.getter(name="groupsFilter")
+    def groups_filter(self) -> pulumi.Input[_builtins.str]:
+        """
+        A Go regular expression (RE2 syntax); groups that do not match are dropped. It matches anywhere in the name unless anchored with ^ and $.
+        """
+        return pulumi.get(self, "groups_filter")
+
+    @groups_filter.setter
+    def groups_filter(self, value: pulumi.Input[_builtins.str]):
+        pulumi.set(self, "groups_filter", value)
+
+
+class OIDCModifyGroupNamesArgsDict(TypedDict):
+    prefix: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The string added before every group name.
+    """
+    suffix: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The string added after every group name.
+    """
+
+@pulumi.input_type
+class OIDCModifyGroupNamesArgs:
+    def __init__(__self__, *,
+                 prefix: pulumi.Input[Optional[_builtins.str]] = None,
+                 suffix: pulumi.Input[Optional[_builtins.str]] = None):
+        """
+        :param pulumi.Input[_builtins.str] prefix: The string added before every group name.
+        :param pulumi.Input[_builtins.str] suffix: The string added after every group name.
+        """
+        if prefix is not None:
+            pulumi.set(__self__, "prefix", prefix)
+        if suffix is not None:
+            pulumi.set(__self__, "suffix", suffix)
+
+    @_builtins.property
+    @pulumi.getter
+    def prefix(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The string added before every group name.
+        """
+        return pulumi.get(self, "prefix")
+
+    @prefix.setter
+    def prefix(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "prefix", value)
+
+    @_builtins.property
+    @pulumi.getter
+    def suffix(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The string added after every group name.
+        """
+        return pulumi.get(self, "suffix")
+
+    @suffix.setter
+    def suffix(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "suffix", value)
+
+
+class OIDCNewGroupFromClaimsArgsDict(TypedDict):
+    claims: pulumi.Input[Sequence[pulumi.Input[_builtins.str]]]
+    """
+    The claims whose values make up the group, in order. Claims that are missing or not strings are skipped.
+    """
+    clear_delimiter: NotRequired[pulumi.Input[Optional[_builtins.bool]]]
+    """
+    If true, Dex removes the delimiter from the claim values before joining them.
+    """
+    delimiter: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The string that joins the prefix and the claim values.
+    """
+    prefix: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    The string placed before the first claim value.
+    """
+
+@pulumi.input_type
+class OIDCNewGroupFromClaimsArgs:
+    def __init__(__self__, *,
+                 claims: pulumi.Input[Sequence[pulumi.Input[_builtins.str]]],
+                 clear_delimiter: pulumi.Input[Optional[_builtins.bool]] = None,
+                 delimiter: pulumi.Input[Optional[_builtins.str]] = None,
+                 prefix: pulumi.Input[Optional[_builtins.str]] = None):
+        """
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] claims: The claims whose values make up the group, in order. Claims that are missing or not strings are skipped.
+        :param pulumi.Input[_builtins.bool] clear_delimiter: If true, Dex removes the delimiter from the claim values before joining them.
+        :param pulumi.Input[_builtins.str] delimiter: The string that joins the prefix and the claim values.
+        :param pulumi.Input[_builtins.str] prefix: The string placed before the first claim value.
+        """
+        pulumi.set(__self__, "claims", claims)
+        if clear_delimiter is not None:
+            pulumi.set(__self__, "clear_delimiter", clear_delimiter)
+        if delimiter is not None:
+            pulumi.set(__self__, "delimiter", delimiter)
+        if prefix is not None:
+            pulumi.set(__self__, "prefix", prefix)
+
+    @_builtins.property
+    @pulumi.getter
+    def claims(self) -> pulumi.Input[Sequence[pulumi.Input[_builtins.str]]]:
+        """
+        The claims whose values make up the group, in order. Claims that are missing or not strings are skipped.
+        """
+        return pulumi.get(self, "claims")
+
+    @claims.setter
+    def claims(self, value: pulumi.Input[Sequence[pulumi.Input[_builtins.str]]]):
+        pulumi.set(self, "claims", value)
+
+    @_builtins.property
+    @pulumi.getter(name="clearDelimiter")
+    def clear_delimiter(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, Dex removes the delimiter from the claim values before joining them.
+        """
+        return pulumi.get(self, "clear_delimiter")
+
+    @clear_delimiter.setter
+    def clear_delimiter(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "clear_delimiter", value)
+
+    @_builtins.property
+    @pulumi.getter
+    def delimiter(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The string that joins the prefix and the claim values.
+        """
+        return pulumi.get(self, "delimiter")
+
+    @delimiter.setter
+    def delimiter(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "delimiter", value)
+
+    @_builtins.property
+    @pulumi.getter
+    def prefix(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The string placed before the first claim value.
+        """
+        return pulumi.get(self, "prefix")
+
+    @prefix.setter
+    def prefix(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "prefix", value)
 
 
