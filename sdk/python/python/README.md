@@ -16,6 +16,7 @@ A Pulumi provider for managing Dex (https://dexidp.io/) resources via the Dex gR
 - **Google Integration**: `GoogleConnector` for Google Workspace and Google accounts
 - **Password login**: `LocalConnector` adds a login with passwords stored in Dex
 - **LDAP Integration**: `LdapConnector` for OpenLDAP, Active Directory and other LDAP directories
+- **Access restrictions, sessions and logout** (Dex v2.46): which connectors and grant types a client may use, refresh tokens that end with the browser session, logout redirects, back-channel logout and single sign-on between clients
 
 ## Installation
 
@@ -93,13 +94,14 @@ The provider reads no environment variables. To take connection settings from th
 
 | Provider | Dex servers | Tested in CI against |
 | --- | --- | --- |
+| 0.15.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP, including access restrictions on v2.46.1, and browser logins and logout against a second v2.46.1 with sessions |
 | 0.14.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP, including access restrictions on v2.46.1 |
 | 0.13.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP |
 | 0.12.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest) |
 
-Every resource, including `LdapConnector`, works on both lines unless noted here: `LocalUser.groups` needs Dex v2.46 (Dex v2.45 would drop the groups silently, so the provider refuses them there), and so does `LdapConnector` with more than one `userSearch.usernameAttributes` entry (Dex v2.45 would store the list and then fail every login). `Client.allowedConnectors` and `grantTypes` on connectors need Dex v2.46 too; see [Restricting Access](#restricting-access). When it connects, the provider asks Dex for its version (Dex v2.45 reports API version 3, v2.46 API version 4). A feature that needs a newer Dex is refused with a message naming the required version; if the version cannot be determined, such features are refused too, with the underlying error. For a Dex outside the supported lines, the provider prints a warning, and existing resources keep working. CI runs a lifecycle suite (create, refresh, preview without changes, update, delete) against a real Dex of each line; to run it locally against your own Dex, see `provider/pkg/provider/resources/live_dex_test.go`.
+Every resource, including `LdapConnector`, works on both lines unless noted here: `LocalUser.groups` needs Dex v2.46 (Dex v2.45 would drop the groups silently, so the provider refuses them there), and so does `LdapConnector` with more than one `userSearch.usernameAttributes` entry (Dex v2.45 would store the list and then fail every login). `Client.allowedConnectors` and `grantTypes` on connectors need Dex v2.46 too; see [Restricting Access](#restricting-access). So do the client's session and logout settings (`refreshTokenLifetime`, `postLogoutRedirectUris`, `backchannelLogoutUri`, `ssoSharedWith`), which also need sessions turned on in Dex; see [Sessions and Logout](#sessions-and-logout). When it connects, the provider asks Dex for its version (Dex v2.45 reports API version 3, v2.46 API version 4). A feature that needs a newer Dex is refused with a message naming the required version; if the version cannot be determined, such features are refused too, with the underlying error. For a Dex outside the supported lines, the provider prints a warning, and existing resources keep working. CI runs a lifecycle suite (create, refresh, preview without changes, update, delete) against a real Dex of each line; to run it locally against your own Dex, see `provider/pkg/provider/resources/live_dex_test.go`.
 
-The provider needs **Pulumi CLI 3.89.0 or later**. A preview compares the program with the inputs the provider last applied, not with the outputs read from Dex. The Pulumi engine sends those old inputs to Diff and Update since 3.74.0 ([pulumi/pulumi#13139](https://github.com/pulumi/pulumi/pull/13139)) and to Delete since 3.89.0 ([pulumi/pulumi#14051](https://github.com/pulumi/pulumi/pull/14051)); the provider framework uses them only when the engine announces both. With an older CLI, it compares with the outputs instead, so every output without a matching input shows up as a change in every preview: a client secret that Dex generated, and an `allowedConnectors` or `grantTypes` list set directly in Dex while the program leaves the field out. Tested with Pulumi CLI 3.278.0.
+The provider needs **Pulumi CLI 3.89.0 or later**. A preview compares the program with the inputs the provider last applied, not with the outputs read from Dex. The Pulumi engine sends those old inputs to Diff and Update since 3.74.0 ([pulumi/pulumi#13139](https://github.com/pulumi/pulumi/pull/13139)) and to Delete since 3.89.0 ([pulumi/pulumi#14051](https://github.com/pulumi/pulumi/pull/14051)); the provider framework uses them only when the engine announces both. With an older CLI, it compares with the outputs instead, so every output without a matching input shows up as a change in every preview: a client secret that Dex generated, and an access restriction or session setting set directly in Dex while the program leaves the field out. Tested with Pulumi CLI 3.278.0.
 
 The provider talks to Dex through its gRPC API, using Dex's official Go bindings `github.com/dexidp/dex/api/v2`. Dex has not tagged these bindings since v2.4.0 (August 2025), although Dex v2.46.0 changed the API, so the provider pins them at the commit of the Dex v2.46.1 release (`75eb19238e10`, Go module version `v2.4.1-0.20261021142137-75eb19238e10`). When Dex publishes a tag (`api/v2.5.0` or later), the provider moves to it; Dependabot proposes that update.
 
@@ -407,9 +409,63 @@ CI logs in through Dex v2.46.1 to prove both restrictions: with the password gra
 
 Dex v2.45 does not know these settings and would accept and drop them without an error, so the provider refuses them there before writing anything. Programs that leave them out work on both lines as before.
 
+## Sessions and Logout
+
+Dex v2.46 can keep a browser session after a login and end it through logout. Four client settings use it:
+
+- **`refreshTokenLifetime`**: `"session"` ends the client's refresh tokens with the browser session that issued them; `"standalone"`, Dex's default, keeps them until they expire on their own. Tokens from the password grant have no browser session and are not affected.
+- **`postLogoutRedirectUris`**: where Dex may send the browser after a logout the client starts (`/logout` with `post_logout_redirect_uri` and `id_token_hint`). Dex compares the URI exactly and refuses any other with "Unregistered post_logout_redirect_uri."
+- **`backchannelLogoutUri`**: where Dex posts a logout token (OpenID Connect Back-Channel Logout, form field `logout_token`, `aud` is the client ID) when a browser session the client takes part in ends through logout.
+- **`ssoSharedWith`**: the clients that may reuse a browser session in which the user logged in to this client: their login completes without the login form. `"*"` means every client. Sharing goes one way and only from a direct login, so A sharing with B and B with C does not let A's login reach C.
+
+**These settings only do something when Dex runs with sessions**: the feature flag `DEX_SESSIONS_ENABLED=true` in Dex's environment and a `sessions` block in its configuration. Without sessions, Dex stores the settings but has no `/logout` endpoint, sends no logout tokens, never shares a login, and never binds a refresh token to a session. The provider cannot tell whether sessions are on (Dex's API does not report it), so it neither warns nor refuses; check your Dex configuration.
+
+```yaml
+# Dex configuration (environment: DEX_SESSIONS_ENABLED=true)
+sessions:
+  ssoSharedWithDefault: none   # Dex's default; "all" shares every client's sessions with every client
+```
+
+```typescript
+const portal = new dex.Client("portal", {
+    clientId: "portal",
+    name: "Portal",
+    redirectUris: ["https://portal.example.com/callback"],
+    refreshTokenLifetime: "session",
+    postLogoutRedirectUris: ["https://portal.example.com/signed-out"],
+    backchannelLogoutUri: "https://portal.example.com/backchannel-logout",
+    ssoSharedWith: [wiki.clientId], // an output: Pulumi creates the other client first
+}, { provider });
+```
+
+Use `refreshTokenLifetime: "session"` for clients that users only reach through a browser, so that logging out also ends their refresh tokens. Keep `"standalone"` for command-line clients such as kubectl, which use refresh tokens long after the browser login and would otherwise have to log in again after every logout or session expiry.
+
+What each form of the input does (the same rule as for `allowedConnectors`: a setting the program leaves out is not managed):
+
+| In the program | `refreshTokenLifetime` | `postLogoutRedirectUris` | `backchannelLogoutUri` | `ssoSharedWith` |
+| --- | --- | --- | --- | --- |
+| Left out | Pulumi leaves whatever Dex has. A value set outside Pulumi stays; refresh shows it as an output, import adopts it into the inputs. | Same. | Same. | Same; without a list, Dex applies `sessions.ssoSharedWithDefault`. |
+| A value | `"standalone"` or `"session"`; preview rejects others. | A list of absolute http or https URLs. | An absolute http or https URL. | A list of client IDs, or `["*"]` alone. |
+| Empty | `""` is rejected; set `"standalone"` for the default. | `[]` is allowed only while Dex has no list; over one, preview fails. | `""` removes the URI from Dex. The preview shows it as removing the old value. | `[]` is always rejected, see below. |
+| Removed after it was set | Preview fails: set `"standalone"` to go back to the default, or keep the value. | Preview fails: Dex's API cannot empty the list. To remove it, delete the client and create it again (this generates a new secret unless `secret` is set). | Preview fails: set `""` to remove the URI, or keep it. | Preview fails, as for `postLogoutRedirectUris`. |
+
+The lists are sets: a different order is no change, and duplicates fail at preview. Dex does not check the URIs or that the client IDs in `ssoSharedWith` exist; preview checks that the URIs are absolute http or https URLs (HTTPS is not required, so local development works) and names a rejected entry by its position, not its value.
+
+**Sharing with no one cannot be set through Dex's API.** Dex distinguishes a client without a list, which follows `sessions.ssoSharedWithDefault`, from an empty list, which shares with no one. Its API receives an empty list as no list, on create as well as on update ([dexidp/dex#5220](https://github.com/dexidp/dex/issues/5220)), so `ssoSharedWith: []` would silently follow the server default, which may be `"all"`. Preview therefore rejects `[]`. To share with no one, leave the field out on a Dex whose `ssoSharedWithDefault` is `"none"` (the default), or define the client statically in Dex's configuration file. `getClient` returns an empty list in both cases.
+
+Ending a session refuses its refresh tokens in two ways. A logout revokes the tokens of every `"session"` client in the session, so a later refresh fails with "Refresh token is invalid or has already been claimed by another client." A session that ends without a logout, for example because it expired or another user logged in in the same browser, leaves the tokens in place, and Dex refuses them at the next refresh with "The session this refresh token belongs to has ended."
+
+CI runs a second Dex v2.46.1 with sessions and logs in through the browser flow, with the login form of an LDAP connector, to prove each setting: refresh tokens refused after logout and after a session ended under `"session"` and kept under `"standalone"`, password-grant tokens kept; logout redirects only to registered URIs; exactly one logout token per logout for a client with a back-channel URI and none without; the login form skipped only for clients a login is shared with.
+
+| Setting | Dex v2.45 | Dex v2.46 |
+| --- | --- | --- |
+| `refreshTokenLifetime`, `postLogoutRedirectUris`, `backchannelLogoutUri`, `ssoSharedWith`; `getClient` results | Refused at preview; `getClient` returns none | Supported; effective only with sessions enabled |
+
+Dex v2.45 does not know these settings and would accept and drop them without an error, so the provider refuses them there before writing anything. Programs that leave them out work on both lines as before.
+
 ## Looking Up Dex Objects
 
-Three functions read one object from Dex without managing it: `getClient({ id })`, `getConnector({ id })` (the generic shape: type, name, the configuration as raw JSON and `grantTypes`) and `getLocalUser({ email })`. `getClient` also returns `allowedConnectors`. They never write to Dex and never take over an object. If the object does not exist, they fail with an error naming the ID; other failures, such as a refused or lost connection, are reported as such.
+Three functions read one object from Dex without managing it: `getClient({ id })`, `getConnector({ id })` (the generic shape: type, name, the configuration as raw JSON and `grantTypes`) and `getLocalUser({ email })`. `getClient` also returns `allowedConnectors` and the session settings (`refreshTokenLifetime`, `postLogoutRedirectUris`, `backchannelLogoutUri`, `ssoSharedWith`). They never write to Dex and never take over an object. If the object does not exist, they fail with an error naming the ID; other failures, such as a refused or lost connection, are reported as such.
 
 ```typescript
 const web = dex.resources.getClientOutput({ id: "my-web-app" }, { provider });
@@ -480,6 +536,10 @@ Manages an OAuth2 client in Dex.
 - `public` (boolean, optional) - Public (non-confidential) client
 - `logoUrl` (string, optional) - Logo image URL
 - `allowedConnectors` (string[], optional) - Connectors the client may use; needs Dex v2.46. Left out, Dex's setting stays as it is. Once set, it can be changed but not emptied or removed. See [Restricting Access](#restricting-access)
+- `refreshTokenLifetime` (string, optional) - `"standalone"` or `"session"`; needs Dex v2.46 with sessions. Left out, Dex's setting stays as it is; set `"standalone"` to go back to the default. See [Sessions and Logout](#sessions-and-logout)
+- `postLogoutRedirectUris` (string[], optional) - Where Dex may redirect after a logout the client starts; needs Dex v2.46 with sessions. Once set, it can be changed but not emptied or removed
+- `backchannelLogoutUri` (string, optional) - Where Dex posts logout tokens; needs Dex v2.46 with sessions. `""` removes it from Dex
+- `ssoSharedWith` (string[], optional) - Clients that may reuse this client's browser logins; `["*"]` for all; needs Dex v2.46 with sessions. Never empty; once set, it can be changed but not removed
 
 **Note:** Dex's API cannot clear `logoUrl`, `trustedPeers`, `redirectUris` or `name`; it ignores empty values. An update that would remove one of them fails in preview instead of reporting a change that Dex never applies. To remove such a value, delete the client and create it again; this generates a new secret unless `secret` is set.
 
@@ -498,6 +558,7 @@ Manages an OAuth2 client in Dex.
 - `secret` - The client secret (Pulumi secret)
 - `createdAt` - Creation timestamp
 - `allowedConnectors` - The client's connector restriction in Dex, also when the program leaves it out
+- `refreshTokenLifetime`, `postLogoutRedirectUris`, `backchannelLogoutUri`, `ssoSharedWith` - The client's session settings in Dex, also when the program leaves them out
 
 Every connector resource below also takes `grantTypes` (string[], optional): the grant types the connector may be used for; needs Dex v2.46. Left out, Dex's setting stays as it is and refresh reports it as an output; `[]` removes a restriction. See [Restricting Access](#restricting-access).
 
