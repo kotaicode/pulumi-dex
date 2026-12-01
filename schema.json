@@ -604,6 +604,13 @@
           "type": "string",
           "description": "Human-readable name for the OAuth2 client."
         },
+        "postLogoutRedirectUris": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed."
+        },
         "public": {
           "type": "boolean",
           "description": "If true, this client is a public client (e.g., mobile app) and does not require a client secret."
@@ -614,6 +621,10 @@
             "type": "string"
           },
           "description": "List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs."
+        },
+        "refreshTokenLifetime": {
+          "type": "string",
+          "description": "How long this client's refresh tokens live (Dex v2.46 or later): \"standalone\" (Dex's default) keeps them until they expire on their own; \"session\" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set \"standalone\"."
         },
         "secret": {
           "type": "string",
@@ -654,6 +665,13 @@
           "type": "string",
           "description": "Human-readable name for the OAuth2 client."
         },
+        "postLogoutRedirectUris": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed."
+        },
         "public": {
           "type": "boolean",
           "description": "If true, this client is a public client (e.g., mobile app) and does not require a client secret."
@@ -664,6 +682,10 @@
             "type": "string"
           },
           "description": "List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs."
+        },
+        "refreshTokenLifetime": {
+          "type": "string",
+          "description": "How long this client's refresh tokens live (Dex v2.46 or later): \"standalone\" (Dex's default) keeps them until they expire on their own; \"session\" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set \"standalone\"."
         },
         "secret": {
           "type": "string",
@@ -1605,6 +1627,13 @@
             "description": "Display name.",
             "type": "string"
           },
+          "postLogoutRedirectUris": {
+            "description": "URIs Dex may redirect to after a logout the client starts. Always empty on Dex v2.45.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "public": {
             "description": "Whether the client is public (cannot keep a secret).",
             "type": "boolean"
@@ -1615,6 +1644,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "refreshTokenLifetime": {
+            "description": "\"standalone\" or \"session\"; empty means Dex's default, standalone. Always empty on Dex v2.45.",
+            "type": "string"
           },
           "secret": {
             "description": "Client secret.",
@@ -1637,7 +1670,9 @@
           "trustedPeers",
           "public",
           "logoUrl",
-          "allowedConnectors"
+          "allowedConnectors",
+          "postLogoutRedirectUris",
+          "refreshTokenLifetime"
         ],
         "type": "object"
       }

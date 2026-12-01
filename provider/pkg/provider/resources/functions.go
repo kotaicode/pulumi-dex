@@ -37,6 +37,9 @@ type GetClientResult struct {
 	LogoUrl      string   `pulumi:"logoUrl"`
 
 	AllowedConnectors []string `pulumi:"allowedConnectors"`
+
+	PostLogoutRedirectUris []string `pulumi:"postLogoutRedirectUris"`
+	RefreshTokenLifetime   string   `pulumi:"refreshTokenLifetime"`
 }
 
 func (f *GetClient) Annotate(a infer.Annotator) {
@@ -58,6 +61,8 @@ func (r *GetClientResult) Annotate(a infer.Annotator) {
 	a.Describe(&r.LogoUrl, "Logo URL, or empty.")
 	a.Describe(&r.AllowedConnectors, "IDs of the connectors the client may use; empty means every connector. "+
 		"Always empty on Dex v2.45, which has no such restriction.")
+	a.Describe(&r.PostLogoutRedirectUris, "URIs Dex may redirect to after a logout the client starts. Always empty on Dex v2.45.")
+	a.Describe(&r.RefreshTokenLifetime, "\"standalone\" or \"session\"; empty means Dex's default, standalone. Always empty on Dex v2.45.")
 }
 
 func (f *GetClient) Invoke(ctx context.Context, req infer.FunctionRequest[GetClientArgs]) (infer.FunctionResponse[GetClientResult], error) {
@@ -83,6 +88,8 @@ func (f *GetClient) Invoke(ctx context.Context, req infer.FunctionRequest[GetCli
 		ClientId: c.GetId(), Name: c.GetName(), Secret: c.GetSecret(), RedirectUris: c.GetRedirectUris(),
 		TrustedPeers: c.GetTrustedPeers(), Public: c.GetPublic(), LogoUrl: c.GetLogoUrl(),
 		AllowedConnectors: c.GetAllowedConnectors(),
+
+		PostLogoutRedirectUris: c.GetPostLogoutRedirectUris(), RefreshTokenLifetime: c.GetRefreshTokenLifetime(),
 	}}, nil
 }
 

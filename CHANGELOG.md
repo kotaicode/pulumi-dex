@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `refreshTokenLifetime` and `postLogoutRedirectUris` on `Client` (Dex v2.46 or later, with sessions
+  enabled in Dex). `refreshTokenLifetime: session` ends a client's refresh tokens with the browser
+  session that issued them; `standalone`, Dex's default, keeps them. `postLogoutRedirectUris` lists
+  where Dex may send the browser after a logout the client starts. Leaving a field out keeps
+  whatever Dex has; refresh shows it as an output and import adopts it. Removing a managed value
+  fails at preview: set `refreshTokenLifetime: standalone` to go back to the default; the URI list
+  can be changed but not emptied, because Dex's API cannot empty it. Preview rejects other lifetime
+  values, URIs that are not absolute http or https URLs, and duplicates. On Dex v2.45, preview
+  refuses both fields before anything is written. `getClient` returns both.
+
 ## [0.14.0] - 2026-12-01
 
 ### Added

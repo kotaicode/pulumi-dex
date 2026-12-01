@@ -23,7 +23,7 @@ __all__ = [
 
 @pulumi.output_type
 class GetClientResult:
-    def __init__(__self__, allowed_connectors=None, client_id=None, logo_url=None, name=None, public=None, redirect_uris=None, secret=None, trusted_peers=None):
+    def __init__(__self__, allowed_connectors=None, client_id=None, logo_url=None, name=None, post_logout_redirect_uris=None, public=None, redirect_uris=None, refresh_token_lifetime=None, secret=None, trusted_peers=None):
         if allowed_connectors and not isinstance(allowed_connectors, list):
             raise TypeError("Expected argument 'allowed_connectors' to be a list")
         pulumi.set(__self__, "allowed_connectors", allowed_connectors)
@@ -36,12 +36,18 @@ class GetClientResult:
         if name and not isinstance(name, str):
             raise TypeError("Expected argument 'name' to be a str")
         pulumi.set(__self__, "name", name)
+        if post_logout_redirect_uris and not isinstance(post_logout_redirect_uris, list):
+            raise TypeError("Expected argument 'post_logout_redirect_uris' to be a list")
+        pulumi.set(__self__, "post_logout_redirect_uris", post_logout_redirect_uris)
         if public and not isinstance(public, bool):
             raise TypeError("Expected argument 'public' to be a bool")
         pulumi.set(__self__, "public", public)
         if redirect_uris and not isinstance(redirect_uris, list):
             raise TypeError("Expected argument 'redirect_uris' to be a list")
         pulumi.set(__self__, "redirect_uris", redirect_uris)
+        if refresh_token_lifetime and not isinstance(refresh_token_lifetime, str):
+            raise TypeError("Expected argument 'refresh_token_lifetime' to be a str")
+        pulumi.set(__self__, "refresh_token_lifetime", refresh_token_lifetime)
         if secret and not isinstance(secret, str):
             raise TypeError("Expected argument 'secret' to be a str")
         pulumi.set(__self__, "secret", secret)
@@ -82,6 +88,14 @@ class GetClientResult:
         return pulumi.get(self, "name")
 
     @_builtins.property
+    @pulumi.getter(name="postLogoutRedirectUris")
+    def post_logout_redirect_uris(self) -> Sequence[_builtins.str]:
+        """
+        URIs Dex may redirect to after a logout the client starts. Always empty on Dex v2.45.
+        """
+        return pulumi.get(self, "post_logout_redirect_uris")
+
+    @_builtins.property
     @pulumi.getter
     def public(self) -> _builtins.bool:
         """
@@ -96,6 +110,14 @@ class GetClientResult:
         Allowed redirect URIs.
         """
         return pulumi.get(self, "redirect_uris")
+
+    @_builtins.property
+    @pulumi.getter(name="refreshTokenLifetime")
+    def refresh_token_lifetime(self) -> _builtins.str:
+        """
+        "standalone" or "session"; empty means Dex's default, standalone. Always empty on Dex v2.45.
+        """
+        return pulumi.get(self, "refresh_token_lifetime")
 
     @_builtins.property
     @pulumi.getter
@@ -124,8 +146,10 @@ class AwaitableGetClientResult(GetClientResult):
             client_id=self.client_id,
             logo_url=self.logo_url,
             name=self.name,
+            post_logout_redirect_uris=self.post_logout_redirect_uris,
             public=self.public,
             redirect_uris=self.redirect_uris,
+            refresh_token_lifetime=self.refresh_token_lifetime,
             secret=self.secret,
             trusted_peers=self.trusted_peers)
 
@@ -147,8 +171,10 @@ def get_client(id: Optional[_builtins.str] = None,
         client_id=pulumi.get(__ret__, 'client_id'),
         logo_url=pulumi.get(__ret__, 'logo_url'),
         name=pulumi.get(__ret__, 'name'),
+        post_logout_redirect_uris=pulumi.get(__ret__, 'post_logout_redirect_uris'),
         public=pulumi.get(__ret__, 'public'),
         redirect_uris=pulumi.get(__ret__, 'redirect_uris'),
+        refresh_token_lifetime=pulumi.get(__ret__, 'refresh_token_lifetime'),
         secret=pulumi.get(__ret__, 'secret'),
         trusted_peers=pulumi.get(__ret__, 'trusted_peers'))
 def get_client_output(id: pulumi.Input[Optional[_builtins.str]] = None,
@@ -167,7 +193,9 @@ def get_client_output(id: pulumi.Input[Optional[_builtins.str]] = None,
         client_id=pulumi.get(__response__, 'client_id'),
         logo_url=pulumi.get(__response__, 'logo_url'),
         name=pulumi.get(__response__, 'name'),
+        post_logout_redirect_uris=pulumi.get(__response__, 'post_logout_redirect_uris'),
         public=pulumi.get(__response__, 'public'),
         redirect_uris=pulumi.get(__response__, 'redirect_uris'),
+        refresh_token_lifetime=pulumi.get(__response__, 'refresh_token_lifetime'),
         secret=pulumi.get(__response__, 'secret'),
         trusted_peers=pulumi.get(__response__, 'trusted_peers')))

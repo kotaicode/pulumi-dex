@@ -142,6 +142,8 @@ var clientFieldsV246 = []struct {
 	value property.Value
 }{
 	{"allowedConnectors", strs("ldap-login")},
+	{"refreshTokenLifetime", str("session")},
+	{"postLogoutRedirectUris", strs("https://app.example.com/bye")},
 }
 
 // On Dex v2.45, client fields from v2.46 would be dropped without an error, so

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	api "github.com/dexidp/dex/api/v2"
+	p "github.com/pulumi/pulumi-go-provider"
 	"github.com/pulumi/pulumi-go-provider/integration"
 	"github.com/pulumi/pulumi/sdk/v3/go/property"
 )
@@ -92,10 +93,68 @@ func sessionsEnvFrom(t *testing.T) sessionsEnv {
 	return env
 }
 
-// browser is one browser: a cookie jar that keeps Dex's session cookie.
+// tokens is the token endpoint of the sessions Dex.
+func (env sessionsEnv) tokens() ldapLoginEnv { return ldapLoginEnv{issuer: env.issuer} }
+
+// sessionsClient is a client managed through the provider: the first apply
+// creates it, later ones update it.
+type sessionsClient struct {
+	env           sessionsEnv
+	id            string
+	inputs, state property.Map
+}
+
+func (env sessionsEnv) newClient(t *testing.T, name string) *sessionsClient {
+	t.Helper()
+	c := &sessionsClient{env: env, id: liveID(name)}
+	t.Cleanup(func() {
+		_, _ = env.raw.DeleteClient(context.Background(), &api.DeleteClientReq{Id: c.id}) //nolint:errcheck // best-effort cleanup
+	})
+	return c
+}
+
+// apply checks, previews and applies the program with the given inputs on top
+// of a confidential client that redirects to browserRedirectURI.
+func (c *sessionsClient) apply(t *testing.T, extra map[string]property.Value) {
+	t.Helper()
+	urn := testURN("dex:resources:Client")
+	program := accessClientProgram(c.id, with(map[string]property.Value{"redirectUris": strs(browserRedirectURI)}, extra))
+	checked, err := c.env.s.Check(p.CheckRequest{Urn: urn, State: c.inputs, Inputs: program})
+	if err != nil || len(checked.Failures) > 0 {
+		t.Fatalf("Check: %v %v", err, checked.Failures)
+	}
+	if c.inputs.Len() == 0 {
+		created, err := c.env.s.Create(p.CreateRequest{Urn: urn, Properties: checked.Inputs})
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		c.state = created.Properties
+	} else {
+		updated, err := c.env.s.Update(p.UpdateRequest{ID: c.id, Urn: urn, State: c.state, OldInputs: c.inputs, Inputs: checked.Inputs})
+		if err != nil {
+			t.Fatalf("Update: %v", err)
+		}
+		c.state = updated.Properties
+	}
+	c.inputs = checked.Inputs
+}
+
+// stored is the client as Dex has it.
+func (c *sessionsClient) stored(t *testing.T) *api.Client {
+	t.Helper()
+	got, err := c.env.raw.GetClient(t.Context(), &api.GetClientReq{Id: c.id})
+	if err != nil {
+		t.Fatalf("GetClient %s: %v", c.id, err)
+	}
+	return got.GetClient()
+}
+
+// browser is one browser: a cookie jar that keeps Dex's session cookie. It
+// logs in as user (alice unless set), from test/ldap/seed.ldif.
 type browser struct {
 	issuer string
 	http   *http.Client
+	user   string
 }
 
 func newBrowser(t *testing.T, issuer string) *browser {
@@ -104,7 +163,7 @@ func newBrowser(t *testing.T, issuer string) *browser {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &browser{issuer: issuer, http: &http.Client{
+	return &browser{issuer: issuer, user: "alice", http: &http.Client{
 		Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}
 }
@@ -143,13 +202,22 @@ func (b *browser) do(t *testing.T, method, target string, form url.Values) page 
 
 // authorize starts an authorization request for clientID through the LDAP
 // connector and follows Dex until it redirects to the client. If Dex shows its
-// login form, it logs in as alice, or stops there when login is false. It
+// login form, it logs in as b.user, or stops there when login is false. It
 // returns the authorization code ("" when it stopped at the form) and whether
 // Dex showed the form.
 func (b *browser) authorize(t *testing.T, clientID string, login bool) (code string, loginShown bool) {
 	t.Helper()
+	return b.authorizeWith(t, clientID, login, nil)
+}
+
+// authorizeWith is authorize with extra authorization request parameters.
+func (b *browser) authorizeWith(t *testing.T, clientID string, login bool, extra url.Values) (code string, loginShown bool) {
+	t.Helper()
 	q := url.Values{"client_id": {clientID}, "redirect_uri": {browserRedirectURI}, "response_type": {"code"},
 		"scope": {"openid email offline_access"}, "state": {"browser-state"}}
+	for k, v := range extra {
+		q[k] = v
+	}
 	method, next, form := http.MethodGet, b.issuer+"/auth/"+sessionsConnector+"?"+q.Encode(), url.Values(nil)
 	for range 10 {
 		pg := b.do(t, method, next, form)
@@ -168,14 +236,14 @@ func (b *browser) authorize(t *testing.T, clientID string, login bool) (code str
 			method, next, form = http.MethodGet, loc.String(), nil
 		case pg.status == http.StatusOK && strings.Contains(pg.body, `name="password"`):
 			if loginShown {
-				t.Fatalf("Dex showed the login form again: the login as alice failed")
+				t.Fatalf("Dex showed the login form again: the login as %s failed", b.user)
 			}
 			loginShown = true
 			if !login {
 				return "", true
 			}
 			// The form posts back to the URL that showed it.
-			method, next, form = http.MethodPost, pg.url.String(), url.Values{"login": {"alice"}, "password": {"alice-synthetic-password"}}
+			method, next, form = http.MethodPost, pg.url.String(), url.Values{"login": {b.user}, "password": {b.user + "-synthetic-password"}}
 		default:
 			t.Fatalf("authorization for %s: HTTP %d at %s", clientID, pg.status, pg.url.Path)
 		}
@@ -339,5 +407,132 @@ func TestSessions_BrowserFlow(t *testing.T) {
 	}
 	if _, shown := b.authorize(t, clientID, false); !shown {
 		t.Error("after logout the browser was not shown the login form")
+	}
+}
+
+// refreshTokenLifetime: a browser login's refresh token ends with the session
+// under "session" and keeps working under "standalone"; a password-grant
+// token has no session and keeps working under "session".
+func TestSessions_RefreshTokenLifetime(t *testing.T) {
+	env := sessionsEnvFrom(t)
+
+	t.Run("session: refused after logout", func(t *testing.T) {
+		c := env.newClient(t, "lifetime-session")
+		c.apply(t, map[string]property.Value{"refreshTokenLifetime": str("session")})
+		if got := c.stored(t).GetRefreshTokenLifetime(); got != "session" {
+			t.Fatalf("Dex stores %q", got)
+		}
+		b := newBrowser(t, env.issuer)
+		tok := b.login(t, c.id)
+		refreshed := env.tokens().refreshGrant(t, c.id, tok.RefreshToken)
+		if refreshed.status != http.StatusOK || refreshed.RefreshToken == "" {
+			t.Fatalf("refresh while the session is alive: HTTP %d %s %s", refreshed.status, refreshed.Error, refreshed.Description)
+		}
+		if pg := b.logout(t, tok.IDToken, ""); pg.status != http.StatusOK {
+			t.Fatalf("logout: HTTP %d", pg.status)
+		}
+		// Logout revokes the tokens of session-bound clients, so the refresh
+		// meets a token that no longer exists.
+		const revoked = "Refresh token is invalid or has already been claimed by another client."
+		after := env.tokens().refreshGrant(t, c.id, refreshed.RefreshToken)
+		if after.status != http.StatusBadRequest || after.Error != "invalid_grant" || after.Description != revoked {
+			t.Errorf("refresh after logout: HTTP %d %s %q, want invalid_grant %q", after.status, after.Error, after.Description, revoked)
+		}
+	})
+
+	// A session that ends without a logout leaves the token in place: here
+	// another user logs in in the same browser, which replaces alice's session.
+	// Dex then refuses the token because of its session.
+	t.Run("session: refused after the session ended", func(t *testing.T) {
+		c := env.newClient(t, "lifetime-ended")
+		c.apply(t, map[string]property.Value{"refreshTokenLifetime": str("session")})
+		b := newBrowser(t, env.issuer)
+		tok := b.login(t, c.id)
+		b.user = "bob"
+		if _, shown := b.authorizeWith(t, c.id, true, url.Values{"prompt": {"login"}}); !shown {
+			t.Fatal("prompt=login did not show the login form")
+		}
+		const ended = "The session this refresh token belongs to has ended."
+		after := env.tokens().refreshGrant(t, c.id, tok.RefreshToken)
+		if after.status != http.StatusBadRequest || after.Error != "invalid_grant" || after.Description != ended {
+			t.Errorf("refresh after the session ended: HTTP %d %s %q, want invalid_grant %q", after.status, after.Error, after.Description, ended)
+		}
+
+		// Control: the same sequence under standalone keeps the token.
+		s := env.newClient(t, "lifetime-ended-standalone")
+		s.apply(t, map[string]property.Value{"refreshTokenLifetime": str("standalone")})
+		b2 := newBrowser(t, env.issuer)
+		tok = b2.login(t, s.id)
+		b2.user = "bob"
+		b2.authorizeWith(t, s.id, true, url.Values{"prompt": {"login"}})
+		if r := env.tokens().refreshGrant(t, s.id, tok.RefreshToken); r.status != http.StatusOK {
+			t.Errorf("control under standalone: HTTP %d %s %q", r.status, r.Error, r.Description)
+		}
+	})
+
+	t.Run("standalone: works after logout", func(t *testing.T) {
+		c := env.newClient(t, "lifetime-standalone")
+		c.apply(t, map[string]property.Value{"refreshTokenLifetime": str("standalone")})
+		b := newBrowser(t, env.issuer)
+		tok := b.login(t, c.id)
+		if pg := b.logout(t, tok.IDToken, ""); pg.status != http.StatusOK {
+			t.Fatalf("logout: HTTP %d", pg.status)
+		}
+		if after := env.tokens().refreshGrant(t, c.id, tok.RefreshToken); after.status != http.StatusOK || after.RefreshToken == "" {
+			t.Errorf("refresh after logout: HTTP %d %s %q, want a new token", after.status, after.Error, after.Description)
+		}
+	})
+
+	t.Run("session: a password-grant token keeps refreshing", func(t *testing.T) {
+		c := env.newClient(t, "lifetime-password")
+		c.apply(t, map[string]property.Value{"refreshTokenLifetime": str("session")})
+		tok := env.tokens().passwordGrant(t, c.id, "openid email offline_access")
+		if tok.status != http.StatusOK || tok.RefreshToken == "" {
+			t.Fatalf("password grant: HTTP %d %s %q", tok.status, tok.Error, tok.Description)
+		}
+		rt := tok.RefreshToken
+		for i := range 2 {
+			r := env.tokens().refreshGrant(t, c.id, rt)
+			if r.status != http.StatusOK || r.RefreshToken == "" {
+				t.Fatalf("refresh %d: HTTP %d %s %q", i+1, r.status, r.Error, r.Description)
+			}
+			rt = r.RefreshToken
+		}
+	})
+}
+
+// postLogoutRedirectUris: Dex redirects only to a registered URI, and follows
+// the list when it changes.
+func TestSessions_PostLogoutRedirectUris(t *testing.T) {
+	env := sessionsEnvFrom(t)
+	const first, second = "http://127.0.0.1/signed-out", "http://127.0.0.1/goodbye"
+	const unregistered = "Unregistered post_logout_redirect_uri."
+
+	c := env.newClient(t, "post-logout")
+	c.apply(t, map[string]property.Value{"postLogoutRedirectUris": strs(first)})
+	b := newBrowser(t, env.issuer)
+	tok := b.login(t, c.id)
+
+	if pg := b.logout(t, tok.IDToken, second); pg.status != http.StatusBadRequest || !strings.Contains(pg.body, unregistered) {
+		t.Errorf("logout to an unregistered URI: HTTP %d, want 400 with %q", pg.status, unregistered)
+	}
+	pg := b.logout(t, tok.IDToken, first)
+	if pg.status != http.StatusFound || pg.location != first+"?state=logout-state" {
+		t.Errorf("logout to the registered URI: HTTP %d, Location %q", pg.status, pg.location)
+	}
+
+	c.apply(t, map[string]property.Value{"postLogoutRedirectUris": strs(second)})
+	if got := c.stored(t).GetPostLogoutRedirectUris(); strings.Join(got, ",") != second {
+		t.Fatalf("Dex stores %v after the change", got)
+	}
+	tok = b.login(t, c.id)
+	if pg := b.logout(t, tok.IDToken, first); pg.status != http.StatusBadRequest || !strings.Contains(pg.body, unregistered) {
+		t.Errorf("logout to the URI removed from the list: HTTP %d, want 400 with %q", pg.status, unregistered)
+	}
+	if pg := b.logout(t, tok.IDToken, second); pg.status != http.StatusFound || pg.location != second+"?state=logout-state" {
+		t.Errorf("logout to the new URI: HTTP %d, Location %q", pg.status, pg.location)
+	}
+	if got, _ := stringsOf(liveGetClient(t, env.s, c.id), "postLogoutRedirectUris"); strings.Join(got, ",") != second {
+		t.Errorf("getClient: postLogoutRedirectUris = %v", got)
 	}
 }

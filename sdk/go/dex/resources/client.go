@@ -26,10 +26,14 @@ type Client struct {
 	LogoUrl pulumi.StringPtrOutput `pulumi:"logoUrl"`
 	// Human-readable name for the OAuth2 client.
 	Name pulumi.StringOutput `pulumi:"name"`
+	// URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.
+	PostLogoutRedirectUris pulumi.StringArrayOutput `pulumi:"postLogoutRedirectUris"`
 	// If true, this client is a public client (e.g., mobile app) and does not require a client secret.
 	Public pulumi.BoolPtrOutput `pulumi:"public"`
 	// List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
 	RedirectUris pulumi.StringArrayOutput `pulumi:"redirectUris"`
+	// How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
+	RefreshTokenLifetime pulumi.StringPtrOutput `pulumi:"refreshTokenLifetime"`
 	// Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
 	Secret pulumi.StringPtrOutput `pulumi:"secret"`
 	// List of trusted peer client IDs that can exchange tokens with this client.
@@ -110,10 +114,14 @@ type clientArgs struct {
 	LogoUrl *string `pulumi:"logoUrl"`
 	// Human-readable name for the OAuth2 client.
 	Name string `pulumi:"name"`
+	// URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.
+	PostLogoutRedirectUris []string `pulumi:"postLogoutRedirectUris"`
 	// If true, this client is a public client (e.g., mobile app) and does not require a client secret.
 	Public *bool `pulumi:"public"`
 	// List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
 	RedirectUris []string `pulumi:"redirectUris"`
+	// How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
+	RefreshTokenLifetime *string `pulumi:"refreshTokenLifetime"`
 	// Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
 	Secret *string `pulumi:"secret"`
 	// List of trusted peer client IDs that can exchange tokens with this client.
@@ -130,10 +138,14 @@ type ClientArgs struct {
 	LogoUrl pulumi.StringPtrInput
 	// Human-readable name for the OAuth2 client.
 	Name pulumi.StringInput
+	// URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.
+	PostLogoutRedirectUris pulumi.StringArrayInput
 	// If true, this client is a public client (e.g., mobile app) and does not require a client secret.
 	Public pulumi.BoolPtrInput
 	// List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
 	RedirectUris pulumi.StringArrayInput
+	// How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
+	RefreshTokenLifetime pulumi.StringPtrInput
 	// Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
 	Secret pulumi.StringPtrInput
 	// List of trusted peer client IDs that can exchange tokens with this client.
@@ -252,6 +264,11 @@ func (o ClientOutput) Name() pulumi.StringOutput {
 	return o.ApplyT(func(v *Client) pulumi.StringOutput { return v.Name }).(pulumi.StringOutput)
 }
 
+// URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.
+func (o ClientOutput) PostLogoutRedirectUris() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *Client) pulumi.StringArrayOutput { return v.PostLogoutRedirectUris }).(pulumi.StringArrayOutput)
+}
+
 // If true, this client is a public client (e.g., mobile app) and does not require a client secret.
 func (o ClientOutput) Public() pulumi.BoolPtrOutput {
 	return o.ApplyT(func(v *Client) pulumi.BoolPtrOutput { return v.Public }).(pulumi.BoolPtrOutput)
@@ -260,6 +277,11 @@ func (o ClientOutput) Public() pulumi.BoolPtrOutput {
 // List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
 func (o ClientOutput) RedirectUris() pulumi.StringArrayOutput {
 	return o.ApplyT(func(v *Client) pulumi.StringArrayOutput { return v.RedirectUris }).(pulumi.StringArrayOutput)
+}
+
+// How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
+func (o ClientOutput) RefreshTokenLifetime() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *Client) pulumi.StringPtrOutput { return v.RefreshTokenLifetime }).(pulumi.StringPtrOutput)
 }
 
 // Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.

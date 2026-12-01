@@ -24,7 +24,9 @@ class ClientArgs:
                  redirect_uris: pulumi.Input[Sequence[pulumi.Input[_builtins.str]]],
                  allowed_connectors: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  logo_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 post_logout_redirect_uris: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  public: pulumi.Input[Optional[_builtins.bool]] = None,
+                 refresh_token_lifetime: pulumi.Input[Optional[_builtins.str]] = None,
                  secret: pulumi.Input[Optional[_builtins.str]] = None,
                  trusted_peers: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None):
         """
@@ -35,7 +37,9 @@ class ClientArgs:
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] redirect_uris: List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] allowed_connectors: IDs of the connectors this client may log users in with (Dex v2.46 or later). An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.
         :param pulumi.Input[_builtins.str] logo_url: URL to a logo image for the OAuth2 client. Used in consent screens.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] post_logout_redirect_uris: URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.
         :param pulumi.Input[_builtins.bool] public: If true, this client is a public client (e.g., mobile app) and does not require a client secret.
+        :param pulumi.Input[_builtins.str] refresh_token_lifetime: How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
         :param pulumi.Input[_builtins.str] secret: Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] trusted_peers: List of trusted peer client IDs that can exchange tokens with this client.
         """
@@ -46,8 +50,12 @@ class ClientArgs:
             pulumi.set(__self__, "allowed_connectors", allowed_connectors)
         if logo_url is not None:
             pulumi.set(__self__, "logo_url", logo_url)
+        if post_logout_redirect_uris is not None:
+            pulumi.set(__self__, "post_logout_redirect_uris", post_logout_redirect_uris)
         if public is not None:
             pulumi.set(__self__, "public", public)
+        if refresh_token_lifetime is not None:
+            pulumi.set(__self__, "refresh_token_lifetime", refresh_token_lifetime)
         if secret is not None:
             pulumi.set(__self__, "secret", secret)
         if trusted_peers is not None:
@@ -114,6 +122,18 @@ class ClientArgs:
         pulumi.set(self, "logo_url", value)
 
     @_builtins.property
+    @pulumi.getter(name="postLogoutRedirectUris")
+    def post_logout_redirect_uris(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.
+        """
+        return pulumi.get(self, "post_logout_redirect_uris")
+
+    @post_logout_redirect_uris.setter
+    def post_logout_redirect_uris(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "post_logout_redirect_uris", value)
+
+    @_builtins.property
     @pulumi.getter
     def public(self) -> pulumi.Input[Optional[_builtins.bool]]:
         """
@@ -124,6 +144,18 @@ class ClientArgs:
     @public.setter
     def public(self, value: pulumi.Input[Optional[_builtins.bool]]):
         pulumi.set(self, "public", value)
+
+    @_builtins.property
+    @pulumi.getter(name="refreshTokenLifetime")
+    def refresh_token_lifetime(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
+        """
+        return pulumi.get(self, "refresh_token_lifetime")
+
+    @refresh_token_lifetime.setter
+    def refresh_token_lifetime(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "refresh_token_lifetime", value)
 
     @_builtins.property
     @pulumi.getter
@@ -160,8 +192,10 @@ class Client(pulumi.CustomResource):
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  logo_url: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
+                 post_logout_redirect_uris: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  public: pulumi.Input[Optional[_builtins.bool]] = None,
                  redirect_uris: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 refresh_token_lifetime: pulumi.Input[Optional[_builtins.str]] = None,
                  secret: pulumi.Input[Optional[_builtins.str]] = None,
                  trusted_peers: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  __props__=None):
@@ -174,8 +208,10 @@ class Client(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] client_id: Unique identifier for the OAuth2 client. This is used as the client_id in OAuth2 flows.
         :param pulumi.Input[_builtins.str] logo_url: URL to a logo image for the OAuth2 client. Used in consent screens.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the OAuth2 client.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] post_logout_redirect_uris: URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.
         :param pulumi.Input[_builtins.bool] public: If true, this client is a public client (e.g., mobile app) and does not require a client secret.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] redirect_uris: List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
+        :param pulumi.Input[_builtins.str] refresh_token_lifetime: How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
         :param pulumi.Input[_builtins.str] secret: Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] trusted_peers: List of trusted peer client IDs that can exchange tokens with this client.
         """
@@ -207,8 +243,10 @@ class Client(pulumi.CustomResource):
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  logo_url: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
+                 post_logout_redirect_uris: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  public: pulumi.Input[Optional[_builtins.bool]] = None,
                  redirect_uris: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 refresh_token_lifetime: pulumi.Input[Optional[_builtins.str]] = None,
                  secret: pulumi.Input[Optional[_builtins.str]] = None,
                  trusted_peers: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  __props__=None):
@@ -228,10 +266,12 @@ class Client(pulumi.CustomResource):
             if name is None and not opts.urn:
                 raise TypeError("Missing required property 'name'")
             __props__.__dict__["name"] = name
+            __props__.__dict__["post_logout_redirect_uris"] = post_logout_redirect_uris
             __props__.__dict__["public"] = public
             if redirect_uris is None and not opts.urn:
                 raise TypeError("Missing required property 'redirect_uris'")
             __props__.__dict__["redirect_uris"] = redirect_uris
+            __props__.__dict__["refresh_token_lifetime"] = refresh_token_lifetime
             __props__.__dict__["secret"] = None if secret is None else pulumi.Output.secret(secret)
             __props__.__dict__["trusted_peers"] = trusted_peers
             __props__.__dict__["created_at"] = None
@@ -266,8 +306,10 @@ class Client(pulumi.CustomResource):
         __props__.__dict__["created_at"] = None
         __props__.__dict__["logo_url"] = None
         __props__.__dict__["name"] = None
+        __props__.__dict__["post_logout_redirect_uris"] = None
         __props__.__dict__["public"] = None
         __props__.__dict__["redirect_uris"] = None
+        __props__.__dict__["refresh_token_lifetime"] = None
         __props__.__dict__["secret"] = None
         __props__.__dict__["trusted_peers"] = None
         return Client(resource_name, opts=opts, __props__=__props__)
@@ -319,6 +361,14 @@ class Client(pulumi.CustomResource):
         return pulumi.get(self, "name")
 
     @_builtins.property
+    @pulumi.getter(name="postLogoutRedirectUris")
+    def post_logout_redirect_uris(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        URIs that Dex may send the browser to after a logout that this client starts (post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.
+        """
+        return pulumi.get(self, "post_logout_redirect_uris")
+
+    @_builtins.property
     @pulumi.getter
     def public(self) -> pulumi.Output[Optional[_builtins.bool]]:
         """
@@ -333,6 +383,14 @@ class Client(pulumi.CustomResource):
         List of allowed redirect URIs for OAuth2 authorization flows. Must be valid HTTP/HTTPS URLs.
         """
         return pulumi.get(self, "redirect_uris")
+
+    @_builtins.property
+    @pulumi.getter(name="refreshTokenLifetime")
+    def refresh_token_lifetime(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        How long this client's refresh tokens live (Dex v2.46 or later): "standalone" (Dex's default) keeps them until they expire on their own; "session" ends them with the browser session that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; to go back to the default, set "standalone".
+        """
+        return pulumi.get(self, "refresh_token_lifetime")
 
     @_builtins.property
     @pulumi.getter

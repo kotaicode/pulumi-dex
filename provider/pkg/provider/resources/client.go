@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,6 +30,9 @@ type ClientArgs struct {
 	LogoUrl      *string  `pulumi:"logoUrl,optional"`
 
 	AllowedConnectors []string `pulumi:"allowedConnectors,optional"`
+
+	PostLogoutRedirectUris []string `pulumi:"postLogoutRedirectUris,optional"`
+	RefreshTokenLifetime   *string  `pulumi:"refreshTokenLifetime,optional"`
 }
 
 // ClientState defines the outputs/state for a dex.Client resource.
@@ -58,6 +62,15 @@ func (c *ClientArgs) Annotate(a infer.Annotator) {
 		"An empty list allows every connector. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. "+
 		"Dex's API cannot remove a restriction, so once set the list can be narrowed or changed but not emptied or removed. "+
 		"Dex does not check that the connectors exist: pass the connectorId outputs of connector resources.")
+	a.Describe(&c.PostLogoutRedirectUris, "URIs that Dex may send the browser to after a logout that this client starts "+
+		"(post_logout_redirect_uri, matched exactly; Dex v2.46 or later, with sessions enabled). Absolute http or https URLs. "+
+		"Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. "+
+		"Dex's API cannot empty the list, so once set it can be changed but not emptied or removed.")
+	a.Describe(&c.RefreshTokenLifetime, "How long this client's refresh tokens live (Dex v2.46 or later): "+
+		"\"standalone\" (Dex's default) keeps them until they expire on their own; \"session\" ends them with the browser session "+
+		"that issued them, at logout or when the session expires. Tokens from the password grant have no session and are not affected. "+
+		"Takes effect only when Dex runs with sessions enabled. Leave it out to keep whatever Dex has; "+
+		"to go back to the default, set \"standalone\".")
 }
 
 // Annotate provides schema metadata for ClientState.
@@ -87,11 +100,22 @@ func (c *Client) Check(ctx context.Context, req infer.CheckRequest) (infer.Check
 		failures = append(failures, p.CheckFailure{Property: "allowedConnectors",
 			Reason: fmt.Sprintf("lists %s more than once; Dex only checks whether a connector is in the list", strings.Join(dup, ", "))})
 	}
-	// Only a list the program managed can be removed by the program; without
+	failures = append(failures, uriListFailures(req.NewInputs, "postLogoutRedirectUris")...)
+	if v, ok := req.NewInputs.GetOk("refreshTokenLifetime"); ok && v.IsString() && !slices.Contains(refreshTokenLifetimes, v.AsString()) {
+		failures = append(failures, p.CheckFailure{Property: "refreshTokenLifetime",
+			Reason: fmt.Sprintf("must be %q or %q", refreshTokenLifetimes[0], refreshTokenLifetimes[1])})
+	}
+	// Only a value the program managed can be removed by the program; without
 	// old inputs, as after pulumi import, there is nothing to compare with.
-	if old, ok := req.OldInputs.GetOk("allowedConnectors"); ok && old.IsArray() && old.AsArray().Len() > 0 &&
-		cleared(req.NewInputs, "allowedConnectors") {
-		failures = append(failures, p.CheckFailure{Property: "allowedConnectors", Reason: cannotClear("allowedConnectors")})
+	for _, key := range []string{"allowedConnectors", "postLogoutRedirectUris"} {
+		if old, ok := req.OldInputs.GetOk(key); ok && old.IsArray() && old.AsArray().Len() > 0 && cleared(req.NewInputs, key) {
+			failures = append(failures, p.CheckFailure{Property: key, Reason: cannotClear(key)})
+		}
+	}
+	if inputSet(req.OldInputs, "refreshTokenLifetime") && !inputSet(req.NewInputs, "refreshTokenLifetime") {
+		failures = append(failures, p.CheckFailure{Property: "refreshTokenLifetime",
+			Reason: "removing refreshTokenLifetime would leave Dex's value as it is; " +
+				"set it to \"standalone\" to go back to Dex's default"})
 	}
 	return infer.CheckResponse[ClientArgs]{Inputs: args, Failures: failures}, nil
 }
@@ -100,7 +124,7 @@ func (c *Client) Check(ctx context.Context, req infer.CheckRequest) (infer.Check
 func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]) (infer.CreateResponse[ClientState], error) {
 	args := req.Inputs
 	raw, _ := infer.GetRawRequest[p.CreateRequest](ctx)
-	if err := requireAllowedConnectors(ctx, req.DryRun, "create", args, raw.Properties); err != nil {
+	if err := requireClientFeatures(ctx, req.DryRun, "create", args, raw.Properties); err != nil {
 		return infer.CreateResponse[ClientState]{}, err
 	}
 
@@ -145,6 +169,9 @@ func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]
 		LogoUrl:      provider.PtrOr(args.LogoUrl, ""),
 
 		AllowedConnectors: args.AllowedConnectors,
+
+		PostLogoutRedirectUris: args.PostLogoutRedirectUris,
+		RefreshTokenLifetime:   provider.PtrOr(args.RefreshTokenLifetime, ""),
 	}
 	if args.Public != nil {
 		client.Public = *args.Public
@@ -178,6 +205,9 @@ func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]
 			LogoUrl:      args.LogoUrl,
 
 			AllowedConnectors: args.AllowedConnectors,
+
+			PostLogoutRedirectUris: args.PostLogoutRedirectUris,
+			RefreshTokenLifetime:   args.RefreshTokenLifetime,
 		},
 		CreatedAt: &now,
 	}
@@ -231,6 +261,11 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 	raw, _ := infer.GetRawRequest[p.ReadRequest](ctx)
 	allowedState, allowedInputs := readListInput(client.AllowedConnectors, req.Inputs.AllowedConnectors,
 		listSet(raw.Inputs, "allowedConnectors", req.Inputs.AllowedConnectors), refreshed)
+	postLogoutState, postLogoutInputs := readListInput(client.PostLogoutRedirectUris, req.Inputs.PostLogoutRedirectUris,
+		listSet(raw.Inputs, "postLogoutRedirectUris", req.Inputs.PostLogoutRedirectUris), refreshed)
+	// Dex stores no lifetime as "", which means standalone.
+	lifetimeState, lifetimeInputs := readStringInput(client.RefreshTokenLifetime, req.Inputs.RefreshTokenLifetime,
+		refreshTokenLifetimes[0], refreshed)
 
 	// Build the state from Dex response
 	state := ClientState{
@@ -244,6 +279,9 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 			LogoUrl:      logoUrl,
 
 			AllowedConnectors: allowedState,
+
+			PostLogoutRedirectUris: postLogoutState,
+			RefreshTokenLifetime:   lifetimeState,
 		},
 		// Note: Dex API doesn't expose createdAt, so we keep the existing value if present
 		CreatedAt: req.State.CreatedAt,
@@ -260,6 +298,9 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 		LogoUrl:      state.LogoUrl,
 
 		AllowedConnectors: allowedInputs,
+
+		PostLogoutRedirectUris: postLogoutInputs,
+		RefreshTokenLifetime:   lifetimeInputs,
 	}
 	// A secret that Dex generated is state, not an input: on refresh, report it
 	// as an input only if the program set one, or the next preview would
@@ -284,11 +325,15 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 	// needs no config or Dex access.
 	raw, _ := infer.GetRawRequest[p.UpdateRequest](ctx)
 	manageAllowed := listSet(raw.Inputs, "allowedConnectors", args.AllowedConnectors)
+	managePostLogout := listSet(raw.Inputs, "postLogoutRedirectUris", args.PostLogoutRedirectUris)
 	cleared := clearedClientFields(oldState.ClientArgs, args)
-	// An empty list is sent as no list, so Dex would keep a restriction that
-	// refresh reported, even one set outside the program.
+	// An empty list is sent as no list, so Dex would keep a list that refresh
+	// reported, even one set outside the program.
 	if manageAllowed && len(args.AllowedConnectors) == 0 && len(oldState.AllowedConnectors) > 0 {
 		cleared = append(cleared, "allowedConnectors")
+	}
+	if managePostLogout && len(args.PostLogoutRedirectUris) == 0 && len(oldState.PostLogoutRedirectUris) > 0 {
+		cleared = append(cleared, "postLogoutRedirectUris")
 	}
 	if len(cleared) > 0 {
 		return infer.UpdateResponse[ClientState]{}, fmt.Errorf("dex update client %q: %s",
@@ -304,13 +349,21 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 			"dex update client %q: Dex cannot change the secret of an existing client. %s",
 			oldState.ClientId, newClientGuidance)
 	}
-	if err := requireAllowedConnectors(ctx, req.DryRun, "update", args, raw.Inputs); err != nil {
+	if err := requireClientFeatures(ctx, req.DryRun, "update", args, raw.Inputs); err != nil {
 		return infer.UpdateResponse[ClientState]{}, err
 	}
-	// Without the input, the update leaves Dex's list as it is.
+	// Without the input, the update leaves Dex's value as it is.
 	allowed := args.AllowedConnectors
 	if !manageAllowed {
 		allowed = oldState.AllowedConnectors
+	}
+	postLogout := args.PostLogoutRedirectUris
+	if !managePostLogout {
+		postLogout = oldState.PostLogoutRedirectUris
+	}
+	lifetime := args.RefreshTokenLifetime
+	if lifetime == nil {
+		lifetime = oldState.RefreshTokenLifetime
 	}
 
 	// In preview/dry-run mode, skip actual Dex API calls and return expected state
@@ -320,6 +373,8 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 			ClientArgs: args,
 		}
 		state.AllowedConnectors = allowed
+		state.PostLogoutRedirectUris = postLogout
+		state.RefreshTokenLifetime = lifetime
 		return infer.UpdateResponse[ClientState]{
 			Output: state,
 		}, nil
@@ -345,6 +400,9 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 		LogoUrl:      provider.PtrOr(args.LogoUrl, ""),
 
 		AllowedConnectors: args.AllowedConnectors,
+
+		PostLogoutRedirectUris: args.PostLogoutRedirectUris,
+		RefreshTokenLifetime:   args.RefreshTokenLifetime,
 	}
 
 	// Call Dex UpdateClient
@@ -372,6 +430,9 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 			LogoUrl:      args.LogoUrl,
 
 			AllowedConnectors: allowed,
+
+			PostLogoutRedirectUris: postLogout,
+			RefreshTokenLifetime:   lifetime,
 		},
 		CreatedAt: oldState.CreatedAt, // Preserve createdAt
 	}
@@ -478,8 +539,9 @@ func clientAbsent(ctx context.Context, cfg provider.DexConfig, id string, getErr
 // Dex's UpdateClient applies name and logoUrl only when non-empty, and
 // redirectUris and trustedPeers only when non-empty (an empty list arrives as nil
 // on the wire), so these removals never take effect (Dex v2.46.1,
-// server/apiserver/clients.go). allowedConnectors behaves the same; Update and
-// Check judge it, because an omitted list is not a removal.
+// server/apiserver/clients.go). allowedConnectors and postLogoutRedirectUris
+// behave the same; Update and Check judge them, because an omitted list is not
+// a removal.
 func clearedClientFields(old, desired ClientArgs) []string {
 	var cleared []string
 	if old.Name != "" && desired.Name == "" {
@@ -506,22 +568,39 @@ func cannotClear(fields string) string {
 		"(this generates a new secret unless `secret` is set)"
 }
 
-// requireAllowedConnectors refuses allowedConnectors on a Dex that would drop
-// it. In a preview whose provider configuration is not known yet, the check
-// waits for the create or update itself.
-func requireAllowedConnectors(ctx context.Context, dryRun bool, op string, args ClientArgs, rawInputs property.Map) error {
-	if !listSet(rawInputs, "allowedConnectors", args.AllowedConnectors) {
+// requireClientFeatures refuses client fields from Dex v2.46 on a Dex that
+// would drop them. In a preview whose provider configuration is not known yet,
+// the check waits for the create or update itself.
+func requireClientFeatures(ctx context.Context, dryRun bool, op string, args ClientArgs, rawInputs property.Map) error {
+	var needed []provider.Feature
+	if listSet(rawInputs, "allowedConnectors", args.AllowedConnectors) {
+		needed = append(needed, provider.ClientAllowedConnectors)
+	}
+	if listSet(rawInputs, "postLogoutRedirectUris", args.PostLogoutRedirectUris) {
+		needed = append(needed, provider.ClientPostLogoutRedirectUris)
+	}
+	if args.RefreshTokenLifetime != nil || inputSet(rawInputs, "refreshTokenLifetime") {
+		needed = append(needed, provider.ClientRefreshTokenLifetime)
+	}
+	if len(needed) == 0 {
 		return nil
 	}
 	cfg := infer.GetConfig[provider.DexConfig](ctx)
 	if dryRun && cfg.Server == nil {
 		return nil
 	}
-	if err := cfg.Require(provider.ClientAllowedConnectors); err != nil {
-		return provider.WrapError(op, "client", args.ClientId, err)
+	for _, f := range needed {
+		if err := cfg.Require(f); err != nil {
+			return provider.WrapError(op, "client", args.ClientId, err)
+		}
 	}
 	return nil
 }
+
+// refreshTokenLifetimes are the values Dex accepts for a client's refresh
+// token lifetime, the default first. Dex also accepts "", its stored form of
+// the default.
+var refreshTokenLifetimes = []string{"standalone", "session"}
 
 // newClientGuidance is how to get a different secret or public flag, which
 // Dex's UpdateClient cannot change.
