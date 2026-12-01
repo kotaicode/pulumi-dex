@@ -1,0 +1,16 @@
+# The upstream OpenID Connect provider of upstream.yaml, served over TLS, for
+# the tests of how the OIDC connector trusts its upstream. Its certificate is
+# the per-run server certificate from test/ldap/gen-certs.sh (valid for
+# dex-upstream-tls), signed by the per-run test CA.
+issuer: https://dex-upstream-tls:5562/dex
+storage:
+  type: memory
+web:
+  https: 0.0.0.0:5562
+  tlsCert: /etc/dex/tls/ldap.crt
+  tlsKey: /etc/dex/tls/ldap.key
+grpc:
+  addr: 0.0.0.0:5563
+enablePasswordDB: true
+oauth2:
+  skipApprovalScreen: true

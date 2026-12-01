@@ -103,7 +103,8 @@ jobs:
 
       - name: Start OpenLDAP
         run: |
-          bash test/ldap/gen-certs.sh "$RUNNER_TEMP/ldap-certs" ldap
+          # One CA for the LDAP server and the TLS upstream OIDC provider.
+          bash test/ldap/gen-certs.sh "$RUNNER_TEMP/ldap-certs" ldap dex-upstream-tls
           docker network create dex-test
           # ldap offers LDAPS and StartTLS; ldap-notls offers neither.
           for name in ldap ldap-notls; do
@@ -143,6 +144,29 @@ jobs:
           done
           echo "::error::Dex ${{ matrix.dex.version }} did not start"; docker logs dex; exit 1
 
+      # Dex v2.46 as the upstream OpenID Connect provider for the OIDC connector
+      # tests, in both legs: without TLS (test/dex/upstream.yaml) and over TLS
+      # with the per-run certificate (test/dex/upstream-tls.yaml).
+      - name: Start the upstream OIDC providers
+        run: |
+          docker run -d --name dex-upstream --network dex-test -p 127.0.0.1:5560:5560 -p 127.0.0.1:5561:5561 \
+            -v "$PWD/test/dex/upstream.yaml:/etc/dex/config.yaml:ro" \
+            "$UPSTREAM_IMAGE" dex serve /etc/dex/config.yaml
+          docker run -d --name dex-upstream-tls --network dex-test -p 127.0.0.1:5562:5562 -p 127.0.0.1:5563:5563 \
+            -v "$PWD/test/dex/upstream-tls.yaml:/etc/dex/config.yaml:ro" -v "$RUNNER_TEMP/ldap-certs:/etc/dex/tls:ro" \
+            "$UPSTREAM_IMAGE" dex serve /etc/dex/config.yaml
+          for port in 5561 5563; do
+            for i in $(seq 1 30); do
+              if timeout 1 bash -c "echo > /dev/tcp/127.0.0.1/$port" 2>/dev/null; then
+                echo "upstream Dex on $port is ready"; continue 2
+              fi
+              sleep 1
+            done
+            echo "::error::the upstream Dex on $port did not start"; docker logs dex-upstream; docker logs dex-upstream-tls; exit 1
+          done
+        env:
+          UPSTREAM_IMAGE: ghcr.io/dexidp/dex:v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
+
       # A second Dex with sessions (test/dex/sessions.yaml), so that the suites
       # above keep running without them. It posts back-channel logout tokens
       # to a receiver that the tests start on the runner.
@@ -174,6 +198,21 @@ jobs:
           LDAP_LIVE_CA: ${{ runner.temp }}/ldap-certs/ca.crt
           LDAP_LIVE_WRONG_CA: ${{ runner.temp }}/ldap-certs/wrong-ca.crt
 
+      - name: Run the upstream OIDC login suite
+        run: cd provider && go test ./pkg/provider/resources/ -tags=dexlive -run Upstream -count=1 -v
+        env:
+          DEX_LIVE_HOST: 127.0.0.1:5557
+          DEX_LIVE_ISSUER: http://127.0.0.1:5556/dex
+          # The upstreams' issuers as the main Dex sees them on the dex-test
+          # network, and where the tests reach the same ports.
+          DEX_UPSTREAM_HOST: 127.0.0.1:5561
+          DEX_UPSTREAM_ISSUER: http://dex-upstream:5560/dex
+          DEX_UPSTREAM_ADDR: 127.0.0.1:5560
+          DEX_UPSTREAM_TLS_HOST: 127.0.0.1:5563
+          DEX_UPSTREAM_TLS_ISSUER: https://dex-upstream-tls:5562/dex
+          DEX_UPSTREAM_TLS_ADDR: 127.0.0.1:5562
+          DEX_UPSTREAM_CA: ${{ runner.temp }}/ldap-certs/ca.crt
+
       - name: Run the session and logout suite
         if: matrix.dex.version == 'v2.46.1'
         run: cd provider && go test ./pkg/provider/resources/ -tags=dexlive -run Sessions -count=1 -v
@@ -191,6 +230,8 @@ jobs:
         run: |
           docker logs dex
           docker logs dex-sessions || true
+          docker logs dex-upstream || true
+          docker logs dex-upstream-tls || true
           docker logs ldap
           docker logs ldap-notls
 
