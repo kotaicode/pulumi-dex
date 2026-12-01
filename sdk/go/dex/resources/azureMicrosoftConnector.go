@@ -18,24 +18,48 @@ type AzureMicrosoftConnector struct {
 
 	// Groups whose members may log in through this connector (Dex's groups setting). Requires a specific tenant ID or domain: Dex ignores the list for 'common', 'organizations' and 'consumers'. Omit it to allow every user of the tenant; an empty list is rejected because Dex would treat it the same way.
 	AllowedGroups pulumi.StringArrayOutput `pulumi:"allowedGroups"`
+	// The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL.
+	ApiUrl pulumi.StringPtrOutput `pulumi:"apiUrl"`
+	// If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later.
+	BatchGroupLookups pulumi.BoolPtrOutput `pulumi:"batchGroupLookups"`
+	// Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later.
+	ClientAssertion pulumi.StringPtrOutput `pulumi:"clientAssertion"`
 	// Azure AD application (client) ID.
 	ClientId pulumi.StringOutput `pulumi:"clientId"`
-	// Azure AD application client secret.
-	ClientSecret pulumi.StringOutput `pulumi:"clientSecret"`
+	// Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.
+	ClientSecret pulumi.StringPtrOutput `pulumi:"clientSecret"`
 	// Unique identifier for the Azure Microsoft connector.
 	ConnectorId pulumi.StringOutput `pulumi:"connectorId"`
+	// The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain.
+	DomainHint pulumi.StringPtrOutput `pulumi:"domainHint"`
+	// If true, Dex converts the user's email address to lower case. Defaults to false.
+	EmailToLowercase pulumi.BoolPtrOutput `pulumi:"emailToLowercase"`
 	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 	GrantTypes pulumi.StringArrayOutput `pulumi:"grantTypes"`
+	// The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL.
+	GraphUrl pulumi.StringPtrOutput `pulumi:"graphUrl"`
+	// How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'.
+	GroupNameFormat pulumi.StringPtrOutput `pulumi:"groupNameFormat"`
 	// Removed. This string was written to Dex's groups setting, which is a list, so Dex could not initialize the connector. Use allowedGroups.
 	//
 	// Deprecated: groups is no longer supported; use allowedGroups to restrict login to members of groups.
 	Groups pulumi.StringPtrOutput `pulumi:"groups"`
 	// Human-readable name for the connector, displayed to users during login.
 	Name pulumi.StringOutput `pulumi:"name"`
+	// If true, the groups claim holds only security groups. Defaults to false.
+	OnlySecurityGroups pulumi.BoolPtrOutput `pulumi:"onlySecurityGroups"`
+	// The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later.
+	PreferredUsernameField pulumi.StringPtrOutput `pulumi:"preferredUsernameField"`
+	// The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none.
+	PromptType pulumi.StringPtrOutput `pulumi:"promptType"`
 	// Redirect URI registered in Azure AD. Must match Dex's callback URL.
 	RedirectUri pulumi.StringOutput `pulumi:"redirectUri"`
+	// OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it.
+	Scopes pulumi.StringArrayOutput `pulumi:"scopes"`
 	// Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'.
 	Tenant pulumi.StringOutput `pulumi:"tenant"`
+	// If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false.
+	UseGroupsAsWhitelist pulumi.BoolPtrOutput `pulumi:"useGroupsAsWhitelist"`
 }
 
 // NewAzureMicrosoftConnector registers a new resource with the given unique name, arguments, and options.
@@ -47,9 +71,6 @@ func NewAzureMicrosoftConnector(ctx *pulumi.Context,
 
 	if args.ClientId == nil {
 		return nil, errors.New("invalid value for required argument 'ClientId'")
-	}
-	if args.ClientSecret == nil {
-		return nil, errors.New("invalid value for required argument 'ClientSecret'")
 	}
 	if args.ConnectorId == nil {
 		return nil, errors.New("invalid value for required argument 'ConnectorId'")
@@ -64,7 +85,7 @@ func NewAzureMicrosoftConnector(ctx *pulumi.Context,
 		return nil, errors.New("invalid value for required argument 'Tenant'")
 	}
 	if args.ClientSecret != nil {
-		args.ClientSecret = pulumi.ToSecret(args.ClientSecret).(pulumi.StringInput)
+		args.ClientSecret = pulumi.ToSecret(args.ClientSecret).(pulumi.StringPtrInput)
 	}
 	secrets := pulumi.AdditionalSecretOutputs([]string{
 		"clientSecret",
@@ -115,48 +136,96 @@ func AzureMicrosoftConnectorExists(ctx *pulumi.Context,
 type azureMicrosoftConnectorArgs struct {
 	// Groups whose members may log in through this connector (Dex's groups setting). Requires a specific tenant ID or domain: Dex ignores the list for 'common', 'organizations' and 'consumers'. Omit it to allow every user of the tenant; an empty list is rejected because Dex would treat it the same way.
 	AllowedGroups []string `pulumi:"allowedGroups"`
+	// The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL.
+	ApiUrl *string `pulumi:"apiUrl"`
+	// If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later.
+	BatchGroupLookups *bool `pulumi:"batchGroupLookups"`
+	// Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later.
+	ClientAssertion *string `pulumi:"clientAssertion"`
 	// Azure AD application (client) ID.
 	ClientId string `pulumi:"clientId"`
-	// Azure AD application client secret.
-	ClientSecret string `pulumi:"clientSecret"`
+	// Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.
+	ClientSecret *string `pulumi:"clientSecret"`
 	// Unique identifier for the Azure Microsoft connector.
 	ConnectorId string `pulumi:"connectorId"`
+	// The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain.
+	DomainHint *string `pulumi:"domainHint"`
+	// If true, Dex converts the user's email address to lower case. Defaults to false.
+	EmailToLowercase *bool `pulumi:"emailToLowercase"`
 	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 	GrantTypes []string `pulumi:"grantTypes"`
+	// The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL.
+	GraphUrl *string `pulumi:"graphUrl"`
+	// How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'.
+	GroupNameFormat *string `pulumi:"groupNameFormat"`
 	// Removed. This string was written to Dex's groups setting, which is a list, so Dex could not initialize the connector. Use allowedGroups.
 	//
 	// Deprecated: groups is no longer supported; use allowedGroups to restrict login to members of groups.
 	Groups *string `pulumi:"groups"`
 	// Human-readable name for the connector, displayed to users during login.
 	Name string `pulumi:"name"`
+	// If true, the groups claim holds only security groups. Defaults to false.
+	OnlySecurityGroups *bool `pulumi:"onlySecurityGroups"`
+	// The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later.
+	PreferredUsernameField *string `pulumi:"preferredUsernameField"`
+	// The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none.
+	PromptType *string `pulumi:"promptType"`
 	// Redirect URI registered in Azure AD. Must match Dex's callback URL.
 	RedirectUri string `pulumi:"redirectUri"`
+	// OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it.
+	Scopes []string `pulumi:"scopes"`
 	// Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'.
 	Tenant string `pulumi:"tenant"`
+	// If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false.
+	UseGroupsAsWhitelist *bool `pulumi:"useGroupsAsWhitelist"`
 }
 
 // The set of arguments for constructing a AzureMicrosoftConnector resource.
 type AzureMicrosoftConnectorArgs struct {
 	// Groups whose members may log in through this connector (Dex's groups setting). Requires a specific tenant ID or domain: Dex ignores the list for 'common', 'organizations' and 'consumers'. Omit it to allow every user of the tenant; an empty list is rejected because Dex would treat it the same way.
 	AllowedGroups pulumi.StringArrayInput
+	// The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL.
+	ApiUrl pulumi.StringPtrInput
+	// If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later.
+	BatchGroupLookups pulumi.BoolPtrInput
+	// Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later.
+	ClientAssertion pulumi.StringPtrInput
 	// Azure AD application (client) ID.
 	ClientId pulumi.StringInput
-	// Azure AD application client secret.
-	ClientSecret pulumi.StringInput
+	// Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.
+	ClientSecret pulumi.StringPtrInput
 	// Unique identifier for the Azure Microsoft connector.
 	ConnectorId pulumi.StringInput
+	// The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain.
+	DomainHint pulumi.StringPtrInput
+	// If true, Dex converts the user's email address to lower case. Defaults to false.
+	EmailToLowercase pulumi.BoolPtrInput
 	// Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 	GrantTypes pulumi.StringArrayInput
+	// The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL.
+	GraphUrl pulumi.StringPtrInput
+	// How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'.
+	GroupNameFormat pulumi.StringPtrInput
 	// Removed. This string was written to Dex's groups setting, which is a list, so Dex could not initialize the connector. Use allowedGroups.
 	//
 	// Deprecated: groups is no longer supported; use allowedGroups to restrict login to members of groups.
 	Groups pulumi.StringPtrInput
 	// Human-readable name for the connector, displayed to users during login.
 	Name pulumi.StringInput
+	// If true, the groups claim holds only security groups. Defaults to false.
+	OnlySecurityGroups pulumi.BoolPtrInput
+	// The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later.
+	PreferredUsernameField pulumi.StringPtrInput
+	// The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none.
+	PromptType pulumi.StringPtrInput
 	// Redirect URI registered in Azure AD. Must match Dex's callback URL.
 	RedirectUri pulumi.StringInput
+	// OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it.
+	Scopes pulumi.StringArrayInput
 	// Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'.
 	Tenant pulumi.StringInput
+	// If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false.
+	UseGroupsAsWhitelist pulumi.BoolPtrInput
 }
 
 func (AzureMicrosoftConnectorArgs) ElementType() reflect.Type {
@@ -251,14 +320,29 @@ func (o AzureMicrosoftConnectorOutput) AllowedGroups() pulumi.StringArrayOutput 
 	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringArrayOutput { return v.AllowedGroups }).(pulumi.StringArrayOutput)
 }
 
+// The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL.
+func (o AzureMicrosoftConnectorOutput) ApiUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringPtrOutput { return v.ApiUrl }).(pulumi.StringPtrOutput)
+}
+
+// If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later.
+func (o AzureMicrosoftConnectorOutput) BatchGroupLookups() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.BoolPtrOutput { return v.BatchGroupLookups }).(pulumi.BoolPtrOutput)
+}
+
+// Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later.
+func (o AzureMicrosoftConnectorOutput) ClientAssertion() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringPtrOutput { return v.ClientAssertion }).(pulumi.StringPtrOutput)
+}
+
 // Azure AD application (client) ID.
 func (o AzureMicrosoftConnectorOutput) ClientId() pulumi.StringOutput {
 	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringOutput { return v.ClientId }).(pulumi.StringOutput)
 }
 
-// Azure AD application client secret.
-func (o AzureMicrosoftConnectorOutput) ClientSecret() pulumi.StringOutput {
-	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringOutput { return v.ClientSecret }).(pulumi.StringOutput)
+// Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.
+func (o AzureMicrosoftConnectorOutput) ClientSecret() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringPtrOutput { return v.ClientSecret }).(pulumi.StringPtrOutput)
 }
 
 // Unique identifier for the Azure Microsoft connector.
@@ -266,9 +350,29 @@ func (o AzureMicrosoftConnectorOutput) ConnectorId() pulumi.StringOutput {
 	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringOutput { return v.ConnectorId }).(pulumi.StringOutput)
 }
 
+// The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain.
+func (o AzureMicrosoftConnectorOutput) DomainHint() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringPtrOutput { return v.DomainHint }).(pulumi.StringPtrOutput)
+}
+
+// If true, Dex converts the user's email address to lower case. Defaults to false.
+func (o AzureMicrosoftConnectorOutput) EmailToLowercase() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.BoolPtrOutput { return v.EmailToLowercase }).(pulumi.BoolPtrOutput)
+}
+
 // Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
 func (o AzureMicrosoftConnectorOutput) GrantTypes() pulumi.StringArrayOutput {
 	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringArrayOutput { return v.GrantTypes }).(pulumi.StringArrayOutput)
+}
+
+// The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL.
+func (o AzureMicrosoftConnectorOutput) GraphUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringPtrOutput { return v.GraphUrl }).(pulumi.StringPtrOutput)
+}
+
+// How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'.
+func (o AzureMicrosoftConnectorOutput) GroupNameFormat() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringPtrOutput { return v.GroupNameFormat }).(pulumi.StringPtrOutput)
 }
 
 // Removed. This string was written to Dex's groups setting, which is a list, so Dex could not initialize the connector. Use allowedGroups.
@@ -283,14 +387,39 @@ func (o AzureMicrosoftConnectorOutput) Name() pulumi.StringOutput {
 	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringOutput { return v.Name }).(pulumi.StringOutput)
 }
 
+// If true, the groups claim holds only security groups. Defaults to false.
+func (o AzureMicrosoftConnectorOutput) OnlySecurityGroups() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.BoolPtrOutput { return v.OnlySecurityGroups }).(pulumi.BoolPtrOutput)
+}
+
+// The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later.
+func (o AzureMicrosoftConnectorOutput) PreferredUsernameField() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringPtrOutput { return v.PreferredUsernameField }).(pulumi.StringPtrOutput)
+}
+
+// The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none.
+func (o AzureMicrosoftConnectorOutput) PromptType() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringPtrOutput { return v.PromptType }).(pulumi.StringPtrOutput)
+}
+
 // Redirect URI registered in Azure AD. Must match Dex's callback URL.
 func (o AzureMicrosoftConnectorOutput) RedirectUri() pulumi.StringOutput {
 	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringOutput { return v.RedirectUri }).(pulumi.StringOutput)
 }
 
+// OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it.
+func (o AzureMicrosoftConnectorOutput) Scopes() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringArrayOutput { return v.Scopes }).(pulumi.StringArrayOutput)
+}
+
 // Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'.
 func (o AzureMicrosoftConnectorOutput) Tenant() pulumi.StringOutput {
 	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.StringOutput { return v.Tenant }).(pulumi.StringOutput)
+}
+
+// If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false.
+func (o AzureMicrosoftConnectorOutput) UseGroupsAsWhitelist() pulumi.BoolPtrOutput {
+	return o.ApplyT(func(v *AzureMicrosoftConnector) pulumi.BoolPtrOutput { return v.UseGroupsAsWhitelist }).(pulumi.BoolPtrOutput)
 }
 
 type AzureMicrosoftConnectorArrayOutput struct{ *pulumi.OutputState }

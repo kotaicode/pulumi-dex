@@ -183,3 +183,81 @@ func TestLive_AuthorizationRedirect_Google(t *testing.T) {
 		t.Errorf("scope with scopes [email] = %q, want \"openid email\"", scope)
 	}
 }
+
+// AzureMicrosoftConnector: apiUrl, promptType, domainHint and scopes shape
+// the authorization request; Dex opens the connector with groupNameFormat
+// "id" but not with a value it does not know; clientAssertion replaces the
+// secret on Dex v2.46 and is refused on v2.45. The rest is not observable
+// without Microsoft.
+func TestLive_AuthorizationRedirect_Microsoft(t *testing.T) {
+	env := redirectEnvFrom(t)
+	microsoft := func(cfg map[string]property.Value) (string, map[string]property.Value) {
+		id := liveID("microsoft")
+		inputs := with(map[string]property.Value{
+			"connectorId": str(id), "name": str("Microsoft"), "tenant": str("contoso.onmicrosoft.com"),
+			"clientId": str("app"), "clientSecret": str(ldapClientSecret), "redirectUri": str(env.issuer + "/callback"),
+		}, cfg)
+		for k, v := range inputs {
+			if v.IsNull() {
+				delete(inputs, k)
+			}
+		}
+		return id, inputs
+	}
+	request := func(t *testing.T, cfg map[string]property.Value) *url.URL {
+		t.Helper()
+		id, inputs := microsoft(cfg)
+		if err := env.connector(t, tokenAzureMicrosoftConnector, inputs); err != nil {
+			t.Fatalf("create: %v", err)
+		}
+		return env.redirect(t, id, "openid email")
+	}
+
+	defaults := request(t, nil)
+	if q := defaults.Query(); defaults.Host != "login.microsoftonline.com" || defaults.Path != "/contoso.onmicrosoft.com/oauth2/v2.0/authorize" ||
+		q.Get("scope") != "user.read" || q.Has("prompt") || q.Has("domain_hint") {
+		t.Errorf("defaults: redirect to %s%s with scope %q, prompt %q, domain_hint %q; want login.microsoftonline.com, user.read, neither",
+			defaults.Host, defaults.Path, q.Get("scope"), q.Get("prompt"), q.Get("domain_hint"))
+	}
+	set := request(t, map[string]property.Value{
+		"apiUrl": str("https://login.example.com"), "promptType": str("select_account"), "domainHint": str("contoso.com"),
+		"scopes": strs("openid", "profile", "user.read"), "groupNameFormat": str("id"),
+	})
+	if q := set.Query(); set.Host != "login.example.com" || q.Get("scope") != "openid profile user.read" ||
+		q.Get("prompt") != "select_account" || q.Get("domain_hint") != "contoso.com" {
+		t.Errorf("redirect to %s with scope %q, prompt %q, domain_hint %q; want login.example.com, \"openid profile user.read\", select_account, contoso.com",
+			set.Host, q.Get("scope"), q.Get("prompt"), q.Get("domain_hint"))
+	}
+
+	// The control for groupNameFormat: Dex refuses to open the connector with
+	// a value it does not know, which preview refuses.
+	bad := liveID("microsoft-bad-format")
+	if _, err := env.raw.CreateConnector(t.Context(), &api.CreateConnectorReq{Connector: &api.Connector{
+		Id: bad, Type: "microsoft", Name: "Microsoft", Config: []byte(`{"clientID":"app","redirectURI":"` + env.issuer +
+			`/callback","tenant":"contoso.onmicrosoft.com","groupNameFormat":"ID"}`),
+	}}); err != nil {
+		t.Fatalf("CreateConnector: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = env.raw.DeleteConnector(context.Background(), &api.DeleteConnectorReq{Id: bad}) //nolint:errcheck // best-effort cleanup
+	})
+	if pg := env.tryRedirect(t, bad, "openid email"); pg.status/100 == 3 {
+		t.Errorf("a connector with groupNameFormat \"ID\" redirected to %s", pg.location)
+	}
+
+	id, inputs := microsoft(map[string]property.Value{"clientSecret": property.New(property.Null), "clientAssertion": str("/var/run/secrets/azure/token")})
+	err := env.connector(t, tokenAzureMicrosoftConnector, inputs)
+	if env.api < 4 {
+		if err == nil || !strings.Contains(err.Error(), "clientAssertion needs Dex v2.46") {
+			t.Errorf("clientAssertion on Dex v2.45 = %v, want a refusal", err)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatalf("create with clientAssertion: %v", err)
+	}
+	// Dex reads the assertion file only at the token request.
+	if loc := env.redirect(t, id, "openid email"); loc.Host != "login.microsoftonline.com" {
+		t.Errorf("redirect with clientAssertion to %s", loc.Host)
+	}
+}

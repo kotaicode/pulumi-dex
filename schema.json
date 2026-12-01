@@ -514,13 +514,25 @@
           },
           "description": "Groups whose members may log in through this connector (Dex's groups setting). Requires a specific tenant ID or domain: Dex ignores the list for 'common', 'organizations' and 'consumers'. Omit it to allow every user of the tenant; an empty list is rejected because Dex would treat it the same way."
         },
+        "apiUrl": {
+          "type": "string",
+          "description": "The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL."
+        },
+        "batchGroupLookups": {
+          "type": "boolean",
+          "description": "If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later."
+        },
+        "clientAssertion": {
+          "type": "string",
+          "description": "Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later."
+        },
         "clientId": {
           "type": "string",
           "description": "Azure AD application (client) ID."
         },
         "clientSecret": {
           "type": "string",
-          "description": "Azure AD application client secret.",
+          "description": "Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.",
           "secret": true
         },
         "connectorId": {
@@ -528,12 +540,28 @@
           "description": "Unique identifier for the Azure Microsoft connector.",
           "replaceOnChanges": true
         },
+        "domainHint": {
+          "type": "string",
+          "description": "The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain."
+        },
+        "emailToLowercase": {
+          "type": "boolean",
+          "description": "If true, Dex converts the user's email address to lower case. Defaults to false."
+        },
         "grantTypes": {
           "type": "array",
           "items": {
             "type": "string"
           },
           "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
+        "graphUrl": {
+          "type": "string",
+          "description": "The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL."
+        },
+        "groupNameFormat": {
+          "type": "string",
+          "description": "How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'."
         },
         "groups": {
           "type": "string",
@@ -544,13 +572,36 @@
           "type": "string",
           "description": "Human-readable name for the connector, displayed to users during login."
         },
+        "onlySecurityGroups": {
+          "type": "boolean",
+          "description": "If true, the groups claim holds only security groups. Defaults to false."
+        },
+        "preferredUsernameField": {
+          "type": "string",
+          "description": "The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later."
+        },
+        "promptType": {
+          "type": "string",
+          "description": "The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none."
+        },
         "redirectUri": {
           "type": "string",
           "description": "Redirect URI registered in Azure AD. Must match Dex's callback URL."
         },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it."
+        },
         "tenant": {
           "type": "string",
           "description": "Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'."
+        },
+        "useGroupsAsWhitelist": {
+          "type": "boolean",
+          "description": "If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false."
         }
       },
       "required": [
@@ -558,7 +609,6 @@
         "name",
         "tenant",
         "clientId",
-        "clientSecret",
         "redirectUri"
       ],
       "inputProperties": {
@@ -569,13 +619,25 @@
           },
           "description": "Groups whose members may log in through this connector (Dex's groups setting). Requires a specific tenant ID or domain: Dex ignores the list for 'common', 'organizations' and 'consumers'. Omit it to allow every user of the tenant; an empty list is rejected because Dex would treat it the same way."
         },
+        "apiUrl": {
+          "type": "string",
+          "description": "The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL."
+        },
+        "batchGroupLookups": {
+          "type": "boolean",
+          "description": "If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later."
+        },
+        "clientAssertion": {
+          "type": "string",
+          "description": "Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later."
+        },
         "clientId": {
           "type": "string",
           "description": "Azure AD application (client) ID."
         },
         "clientSecret": {
           "type": "string",
-          "description": "Azure AD application client secret.",
+          "description": "Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.",
           "secret": true
         },
         "connectorId": {
@@ -583,12 +645,28 @@
           "description": "Unique identifier for the Azure Microsoft connector.",
           "replaceOnChanges": true
         },
+        "domainHint": {
+          "type": "string",
+          "description": "The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain."
+        },
+        "emailToLowercase": {
+          "type": "boolean",
+          "description": "If true, Dex converts the user's email address to lower case. Defaults to false."
+        },
         "grantTypes": {
           "type": "array",
           "items": {
             "type": "string"
           },
           "description": "Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes."
+        },
+        "graphUrl": {
+          "type": "string",
+          "description": "The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL."
+        },
+        "groupNameFormat": {
+          "type": "string",
+          "description": "How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'."
         },
         "groups": {
           "type": "string",
@@ -599,13 +677,36 @@
           "type": "string",
           "description": "Human-readable name for the connector, displayed to users during login."
         },
+        "onlySecurityGroups": {
+          "type": "boolean",
+          "description": "If true, the groups claim holds only security groups. Defaults to false."
+        },
+        "preferredUsernameField": {
+          "type": "string",
+          "description": "The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later."
+        },
+        "promptType": {
+          "type": "string",
+          "description": "The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none."
+        },
         "redirectUri": {
           "type": "string",
           "description": "Redirect URI registered in Azure AD. Must match Dex's callback URL."
         },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it."
+        },
         "tenant": {
           "type": "string",
           "description": "Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'."
+        },
+        "useGroupsAsWhitelist": {
+          "type": "boolean",
+          "description": "If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false."
         }
       },
       "requiredInputs": [
@@ -613,7 +714,6 @@
         "name",
         "tenant",
         "clientId",
-        "clientSecret",
         "redirectUri"
       ]
     },

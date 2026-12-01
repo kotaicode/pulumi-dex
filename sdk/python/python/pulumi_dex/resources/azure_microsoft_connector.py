@@ -20,42 +20,91 @@ __all__ = ['AzureMicrosoftConnectorArgs', 'AzureMicrosoftConnector']
 class AzureMicrosoftConnectorArgs:
     def __init__(__self__, *,
                  client_id: pulumi.Input[_builtins.str],
-                 client_secret: pulumi.Input[_builtins.str],
                  connector_id: pulumi.Input[_builtins.str],
                  name: pulumi.Input[_builtins.str],
                  redirect_uri: pulumi.Input[_builtins.str],
                  tenant: pulumi.Input[_builtins.str],
                  allowed_groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 api_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 batch_group_lookups: pulumi.Input[Optional[_builtins.bool]] = None,
+                 client_assertion: pulumi.Input[Optional[_builtins.str]] = None,
+                 client_secret: pulumi.Input[Optional[_builtins.str]] = None,
+                 domain_hint: pulumi.Input[Optional[_builtins.str]] = None,
+                 email_to_lowercase: pulumi.Input[Optional[_builtins.bool]] = None,
                  grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
-                 groups: pulumi.Input[Optional[_builtins.str]] = None):
+                 graph_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 group_name_format: pulumi.Input[Optional[_builtins.str]] = None,
+                 groups: pulumi.Input[Optional[_builtins.str]] = None,
+                 only_security_groups: pulumi.Input[Optional[_builtins.bool]] = None,
+                 preferred_username_field: pulumi.Input[Optional[_builtins.str]] = None,
+                 prompt_type: pulumi.Input[Optional[_builtins.str]] = None,
+                 scopes: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 use_groups_as_whitelist: pulumi.Input[Optional[_builtins.bool]] = None):
         """
         The set of arguments for constructing a AzureMicrosoftConnector resource.
 
         :param pulumi.Input[_builtins.str] client_id: Azure AD application (client) ID.
-        :param pulumi.Input[_builtins.str] client_secret: Azure AD application client secret.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the Azure Microsoft connector.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in Azure AD. Must match Dex's callback URL.
         :param pulumi.Input[_builtins.str] tenant: Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] allowed_groups: Groups whose members may log in through this connector (Dex's groups setting). Requires a specific tenant ID or domain: Dex ignores the list for 'common', 'organizations' and 'consumers'. Omit it to allow every user of the tenant; an empty list is rejected because Dex would treat it the same way.
+        :param pulumi.Input[_builtins.str] api_url: The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL.
+        :param pulumi.Input[_builtins.bool] batch_group_lookups: If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later.
+        :param pulumi.Input[_builtins.str] client_assertion: Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later.
+        :param pulumi.Input[_builtins.str] client_secret: Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.
+        :param pulumi.Input[_builtins.str] domain_hint: The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain.
+        :param pulumi.Input[_builtins.bool] email_to_lowercase: If true, Dex converts the user's email address to lower case. Defaults to false.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        :param pulumi.Input[_builtins.str] graph_url: The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL.
+        :param pulumi.Input[_builtins.str] group_name_format: How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'.
         :param pulumi.Input[_builtins.str] groups: Removed. This string was written to Dex's groups setting, which is a list, so Dex could not initialize the connector. Use allowedGroups.
+        :param pulumi.Input[_builtins.bool] only_security_groups: If true, the groups claim holds only security groups. Defaults to false.
+        :param pulumi.Input[_builtins.str] preferred_username_field: The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later.
+        :param pulumi.Input[_builtins.str] prompt_type: The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] scopes: OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it.
+        :param pulumi.Input[_builtins.bool] use_groups_as_whitelist: If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false.
         """
         pulumi.set(__self__, "client_id", client_id)
-        pulumi.set(__self__, "client_secret", client_secret)
         pulumi.set(__self__, "connector_id", connector_id)
         pulumi.set(__self__, "name", name)
         pulumi.set(__self__, "redirect_uri", redirect_uri)
         pulumi.set(__self__, "tenant", tenant)
         if allowed_groups is not None:
             pulumi.set(__self__, "allowed_groups", allowed_groups)
+        if api_url is not None:
+            pulumi.set(__self__, "api_url", api_url)
+        if batch_group_lookups is not None:
+            pulumi.set(__self__, "batch_group_lookups", batch_group_lookups)
+        if client_assertion is not None:
+            pulumi.set(__self__, "client_assertion", client_assertion)
+        if client_secret is not None:
+            pulumi.set(__self__, "client_secret", client_secret)
+        if domain_hint is not None:
+            pulumi.set(__self__, "domain_hint", domain_hint)
+        if email_to_lowercase is not None:
+            pulumi.set(__self__, "email_to_lowercase", email_to_lowercase)
         if grant_types is not None:
             pulumi.set(__self__, "grant_types", grant_types)
+        if graph_url is not None:
+            pulumi.set(__self__, "graph_url", graph_url)
+        if group_name_format is not None:
+            pulumi.set(__self__, "group_name_format", group_name_format)
         if groups is not None:
             warnings.warn("""groups is no longer supported; use allowedGroups to restrict login to members of groups.""", DeprecationWarning)
             pulumi.log.warn("""groups is deprecated: groups is no longer supported; use allowedGroups to restrict login to members of groups.""")
         if groups is not None:
             pulumi.set(__self__, "groups", groups)
+        if only_security_groups is not None:
+            pulumi.set(__self__, "only_security_groups", only_security_groups)
+        if preferred_username_field is not None:
+            pulumi.set(__self__, "preferred_username_field", preferred_username_field)
+        if prompt_type is not None:
+            pulumi.set(__self__, "prompt_type", prompt_type)
+        if scopes is not None:
+            pulumi.set(__self__, "scopes", scopes)
+        if use_groups_as_whitelist is not None:
+            pulumi.set(__self__, "use_groups_as_whitelist", use_groups_as_whitelist)
 
     @_builtins.property
     @pulumi.getter(name="clientId")
@@ -68,18 +117,6 @@ class AzureMicrosoftConnectorArgs:
     @client_id.setter
     def client_id(self, value: pulumi.Input[_builtins.str]):
         pulumi.set(self, "client_id", value)
-
-    @_builtins.property
-    @pulumi.getter(name="clientSecret")
-    def client_secret(self) -> pulumi.Input[_builtins.str]:
-        """
-        Azure AD application client secret.
-        """
-        return pulumi.get(self, "client_secret")
-
-    @client_secret.setter
-    def client_secret(self, value: pulumi.Input[_builtins.str]):
-        pulumi.set(self, "client_secret", value)
 
     @_builtins.property
     @pulumi.getter(name="connectorId")
@@ -142,6 +179,78 @@ class AzureMicrosoftConnectorArgs:
         pulumi.set(self, "allowed_groups", value)
 
     @_builtins.property
+    @pulumi.getter(name="apiUrl")
+    def api_url(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL.
+        """
+        return pulumi.get(self, "api_url")
+
+    @api_url.setter
+    def api_url(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "api_url", value)
+
+    @_builtins.property
+    @pulumi.getter(name="batchGroupLookups")
+    def batch_group_lookups(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later.
+        """
+        return pulumi.get(self, "batch_group_lookups")
+
+    @batch_group_lookups.setter
+    def batch_group_lookups(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "batch_group_lookups", value)
+
+    @_builtins.property
+    @pulumi.getter(name="clientAssertion")
+    def client_assertion(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later.
+        """
+        return pulumi.get(self, "client_assertion")
+
+    @client_assertion.setter
+    def client_assertion(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "client_assertion", value)
+
+    @_builtins.property
+    @pulumi.getter(name="clientSecret")
+    def client_secret(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.
+        """
+        return pulumi.get(self, "client_secret")
+
+    @client_secret.setter
+    def client_secret(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "client_secret", value)
+
+    @_builtins.property
+    @pulumi.getter(name="domainHint")
+    def domain_hint(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain.
+        """
+        return pulumi.get(self, "domain_hint")
+
+    @domain_hint.setter
+    def domain_hint(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "domain_hint", value)
+
+    @_builtins.property
+    @pulumi.getter(name="emailToLowercase")
+    def email_to_lowercase(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, Dex converts the user's email address to lower case. Defaults to false.
+        """
+        return pulumi.get(self, "email_to_lowercase")
+
+    @email_to_lowercase.setter
+    def email_to_lowercase(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "email_to_lowercase", value)
+
+    @_builtins.property
     @pulumi.getter(name="grantTypes")
     def grant_types(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
         """
@@ -152,6 +261,30 @@ class AzureMicrosoftConnectorArgs:
     @grant_types.setter
     def grant_types(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
         pulumi.set(self, "grant_types", value)
+
+    @_builtins.property
+    @pulumi.getter(name="graphUrl")
+    def graph_url(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL.
+        """
+        return pulumi.get(self, "graph_url")
+
+    @graph_url.setter
+    def graph_url(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "graph_url", value)
+
+    @_builtins.property
+    @pulumi.getter(name="groupNameFormat")
+    def group_name_format(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'.
+        """
+        return pulumi.get(self, "group_name_format")
+
+    @group_name_format.setter
+    def group_name_format(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "group_name_format", value)
 
     @_builtins.property
     @pulumi.getter
@@ -166,6 +299,66 @@ class AzureMicrosoftConnectorArgs:
     def groups(self, value: pulumi.Input[Optional[_builtins.str]]):
         pulumi.set(self, "groups", value)
 
+    @_builtins.property
+    @pulumi.getter(name="onlySecurityGroups")
+    def only_security_groups(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, the groups claim holds only security groups. Defaults to false.
+        """
+        return pulumi.get(self, "only_security_groups")
+
+    @only_security_groups.setter
+    def only_security_groups(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "only_security_groups", value)
+
+    @_builtins.property
+    @pulumi.getter(name="preferredUsernameField")
+    def preferred_username_field(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later.
+        """
+        return pulumi.get(self, "preferred_username_field")
+
+    @preferred_username_field.setter
+    def preferred_username_field(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "preferred_username_field", value)
+
+    @_builtins.property
+    @pulumi.getter(name="promptType")
+    def prompt_type(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none.
+        """
+        return pulumi.get(self, "prompt_type")
+
+    @prompt_type.setter
+    def prompt_type(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "prompt_type", value)
+
+    @_builtins.property
+    @pulumi.getter
+    def scopes(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it.
+        """
+        return pulumi.get(self, "scopes")
+
+    @scopes.setter
+    def scopes(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "scopes", value)
+
+    @_builtins.property
+    @pulumi.getter(name="useGroupsAsWhitelist")
+    def use_groups_as_whitelist(self) -> pulumi.Input[Optional[_builtins.bool]]:
+        """
+        If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false.
+        """
+        return pulumi.get(self, "use_groups_as_whitelist")
+
+    @use_groups_as_whitelist.setter
+    def use_groups_as_whitelist(self, value: pulumi.Input[Optional[_builtins.bool]]):
+        pulumi.set(self, "use_groups_as_whitelist", value)
+
 
 @pulumi.type_token("dex:resources:AzureMicrosoftConnector")
 class AzureMicrosoftConnector(pulumi.CustomResource):
@@ -174,14 +367,26 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
                  resource_name: str,
                  opts: Optional[pulumi.ResourceOptions] = None,
                  allowed_groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 api_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 batch_group_lookups: pulumi.Input[Optional[_builtins.bool]] = None,
+                 client_assertion: pulumi.Input[Optional[_builtins.str]] = None,
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 domain_hint: pulumi.Input[Optional[_builtins.str]] = None,
+                 email_to_lowercase: pulumi.Input[Optional[_builtins.bool]] = None,
                  grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 graph_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 group_name_format: pulumi.Input[Optional[_builtins.str]] = None,
                  groups: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
+                 only_security_groups: pulumi.Input[Optional[_builtins.bool]] = None,
+                 preferred_username_field: pulumi.Input[Optional[_builtins.str]] = None,
+                 prompt_type: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
+                 scopes: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  tenant: pulumi.Input[Optional[_builtins.str]] = None,
+                 use_groups_as_whitelist: pulumi.Input[Optional[_builtins.bool]] = None,
                  __props__=None):
         """
         Manages an Azure AD/Entra ID connector in Dex using the Microsoft-specific connector (type: microsoft). This connector provides Microsoft-specific features like group filtering and domain restrictions.
@@ -189,14 +394,26 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
         :param str resource_name: The name of the resource.
         :param pulumi.ResourceOptions opts: Options for the resource.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] allowed_groups: Groups whose members may log in through this connector (Dex's groups setting). Requires a specific tenant ID or domain: Dex ignores the list for 'common', 'organizations' and 'consumers'. Omit it to allow every user of the tenant; an empty list is rejected because Dex would treat it the same way.
+        :param pulumi.Input[_builtins.str] api_url: The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL.
+        :param pulumi.Input[_builtins.bool] batch_group_lookups: If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later.
+        :param pulumi.Input[_builtins.str] client_assertion: Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later.
         :param pulumi.Input[_builtins.str] client_id: Azure AD application (client) ID.
-        :param pulumi.Input[_builtins.str] client_secret: Azure AD application client secret.
+        :param pulumi.Input[_builtins.str] client_secret: Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.
         :param pulumi.Input[_builtins.str] connector_id: Unique identifier for the Azure Microsoft connector.
+        :param pulumi.Input[_builtins.str] domain_hint: The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain.
+        :param pulumi.Input[_builtins.bool] email_to_lowercase: If true, Dex converts the user's email address to lower case. Defaults to false.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] grant_types: Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
+        :param pulumi.Input[_builtins.str] graph_url: The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL.
+        :param pulumi.Input[_builtins.str] group_name_format: How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'.
         :param pulumi.Input[_builtins.str] groups: Removed. This string was written to Dex's groups setting, which is a list, so Dex could not initialize the connector. Use allowedGroups.
         :param pulumi.Input[_builtins.str] name: Human-readable name for the connector, displayed to users during login.
+        :param pulumi.Input[_builtins.bool] only_security_groups: If true, the groups claim holds only security groups. Defaults to false.
+        :param pulumi.Input[_builtins.str] preferred_username_field: The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later.
+        :param pulumi.Input[_builtins.str] prompt_type: The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none.
         :param pulumi.Input[_builtins.str] redirect_uri: Redirect URI registered in Azure AD. Must match Dex's callback URL.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] scopes: OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it.
         :param pulumi.Input[_builtins.str] tenant: Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'.
+        :param pulumi.Input[_builtins.bool] use_groups_as_whitelist: If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false.
         """
         ...
     @overload
@@ -223,14 +440,26 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
                  resource_name: str,
                  opts: Optional[pulumi.ResourceOptions] = None,
                  allowed_groups: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 api_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 batch_group_lookups: pulumi.Input[Optional[_builtins.bool]] = None,
+                 client_assertion: pulumi.Input[Optional[_builtins.str]] = None,
                  client_id: pulumi.Input[Optional[_builtins.str]] = None,
                  client_secret: pulumi.Input[Optional[_builtins.str]] = None,
                  connector_id: pulumi.Input[Optional[_builtins.str]] = None,
+                 domain_hint: pulumi.Input[Optional[_builtins.str]] = None,
+                 email_to_lowercase: pulumi.Input[Optional[_builtins.bool]] = None,
                  grant_types: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 graph_url: pulumi.Input[Optional[_builtins.str]] = None,
+                 group_name_format: pulumi.Input[Optional[_builtins.str]] = None,
                  groups: pulumi.Input[Optional[_builtins.str]] = None,
                  name: pulumi.Input[Optional[_builtins.str]] = None,
+                 only_security_groups: pulumi.Input[Optional[_builtins.bool]] = None,
+                 preferred_username_field: pulumi.Input[Optional[_builtins.str]] = None,
+                 prompt_type: pulumi.Input[Optional[_builtins.str]] = None,
                  redirect_uri: pulumi.Input[Optional[_builtins.str]] = None,
+                 scopes: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  tenant: pulumi.Input[Optional[_builtins.str]] = None,
+                 use_groups_as_whitelist: pulumi.Input[Optional[_builtins.bool]] = None,
                  __props__=None):
         opts = pulumi.ResourceOptions.merge(_utilities.get_resource_opts_defaults(), opts)
         if not isinstance(opts, pulumi.ResourceOptions):
@@ -241,26 +470,36 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
             __props__ = AzureMicrosoftConnectorArgs.__new__(AzureMicrosoftConnectorArgs)
 
             __props__.__dict__["allowed_groups"] = allowed_groups
+            __props__.__dict__["api_url"] = api_url
+            __props__.__dict__["batch_group_lookups"] = batch_group_lookups
+            __props__.__dict__["client_assertion"] = client_assertion
             if client_id is None and not opts.urn:
                 raise TypeError("Missing required property 'client_id'")
             __props__.__dict__["client_id"] = client_id
-            if client_secret is None and not opts.urn:
-                raise TypeError("Missing required property 'client_secret'")
             __props__.__dict__["client_secret"] = None if client_secret is None else pulumi.Output.secret(client_secret)
             if connector_id is None and not opts.urn:
                 raise TypeError("Missing required property 'connector_id'")
             __props__.__dict__["connector_id"] = connector_id
+            __props__.__dict__["domain_hint"] = domain_hint
+            __props__.__dict__["email_to_lowercase"] = email_to_lowercase
             __props__.__dict__["grant_types"] = grant_types
+            __props__.__dict__["graph_url"] = graph_url
+            __props__.__dict__["group_name_format"] = group_name_format
             __props__.__dict__["groups"] = groups
             if name is None and not opts.urn:
                 raise TypeError("Missing required property 'name'")
             __props__.__dict__["name"] = name
+            __props__.__dict__["only_security_groups"] = only_security_groups
+            __props__.__dict__["preferred_username_field"] = preferred_username_field
+            __props__.__dict__["prompt_type"] = prompt_type
             if redirect_uri is None and not opts.urn:
                 raise TypeError("Missing required property 'redirect_uri'")
             __props__.__dict__["redirect_uri"] = redirect_uri
+            __props__.__dict__["scopes"] = scopes
             if tenant is None and not opts.urn:
                 raise TypeError("Missing required property 'tenant'")
             __props__.__dict__["tenant"] = tenant
+            __props__.__dict__["use_groups_as_whitelist"] = use_groups_as_whitelist
         secret_opts = pulumi.ResourceOptions(additional_secret_outputs=["clientSecret"])
         opts = pulumi.ResourceOptions.merge(opts, secret_opts)
         replace_on_changes = pulumi.ResourceOptions(replace_on_changes=["connectorId"])
@@ -288,14 +527,26 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
         __props__ = AzureMicrosoftConnectorArgs.__new__(AzureMicrosoftConnectorArgs)
 
         __props__.__dict__["allowed_groups"] = None
+        __props__.__dict__["api_url"] = None
+        __props__.__dict__["batch_group_lookups"] = None
+        __props__.__dict__["client_assertion"] = None
         __props__.__dict__["client_id"] = None
         __props__.__dict__["client_secret"] = None
         __props__.__dict__["connector_id"] = None
+        __props__.__dict__["domain_hint"] = None
+        __props__.__dict__["email_to_lowercase"] = None
         __props__.__dict__["grant_types"] = None
+        __props__.__dict__["graph_url"] = None
+        __props__.__dict__["group_name_format"] = None
         __props__.__dict__["groups"] = None
         __props__.__dict__["name"] = None
+        __props__.__dict__["only_security_groups"] = None
+        __props__.__dict__["preferred_username_field"] = None
+        __props__.__dict__["prompt_type"] = None
         __props__.__dict__["redirect_uri"] = None
+        __props__.__dict__["scopes"] = None
         __props__.__dict__["tenant"] = None
+        __props__.__dict__["use_groups_as_whitelist"] = None
         return AzureMicrosoftConnector(resource_name, opts=opts, __props__=__props__)
 
     @staticmethod
@@ -313,6 +564,30 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
         return pulumi.get(self, "allowed_groups")
 
     @_builtins.property
+    @pulumi.getter(name="apiUrl")
+    def api_url(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        The Microsoft identity platform endpoint. Defaults to 'https://login.microsoftonline.com'; set it for a national cloud. Must be an absolute http or https URL.
+        """
+        return pulumi.get(self, "api_url")
+
+    @_builtins.property
+    @pulumi.getter(name="batchGroupLookups")
+    def batch_group_lookups(self) -> pulumi.Output[Optional[_builtins.bool]]:
+        """
+        If true, Dex looks up group names in batches of 1000, so users in more than 1000 groups can log in. Defaults to false. Needs Dex v2.46 or later.
+        """
+        return pulumi.get(self, "batch_group_lookups")
+
+    @_builtins.property
+    @pulumi.getter(name="clientAssertion")
+    def client_assertion(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        Path, on the Dex host, of a file that holds a signed client assertion (a JWT, for example a Kubernetes service account token used for workload identity federation). Dex reads it at every login and sends it instead of a client secret. Set exactly one of clientSecret and clientAssertion. Needs Dex v2.46 or later.
+        """
+        return pulumi.get(self, "client_assertion")
+
+    @_builtins.property
     @pulumi.getter(name="clientId")
     def client_id(self) -> pulumi.Output[_builtins.str]:
         """
@@ -322,9 +597,9 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
 
     @_builtins.property
     @pulumi.getter(name="clientSecret")
-    def client_secret(self) -> pulumi.Output[_builtins.str]:
+    def client_secret(self) -> pulumi.Output[Optional[_builtins.str]]:
         """
-        Azure AD application client secret.
+        Azure AD application client secret. Set exactly one of clientSecret and clientAssertion.
         """
         return pulumi.get(self, "client_secret")
 
@@ -337,12 +612,44 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
         return pulumi.get(self, "connector_id")
 
     @_builtins.property
+    @pulumi.getter(name="domainHint")
+    def domain_hint(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        The domain_hint parameter Dex sends to Microsoft, to skip the account picker for that domain.
+        """
+        return pulumi.get(self, "domain_hint")
+
+    @_builtins.property
+    @pulumi.getter(name="emailToLowercase")
+    def email_to_lowercase(self) -> pulumi.Output[Optional[_builtins.bool]]:
+        """
+        If true, Dex converts the user's email address to lower case. Defaults to false.
+        """
+        return pulumi.get(self, "email_to_lowercase")
+
+    @_builtins.property
     @pulumi.getter(name="grantTypes")
     def grant_types(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
         """
         Grant types this connector may be used for (Dex v2.46 or later): authorization_code, refresh_token, implicit, password, urn:ietf:params:oauth:grant-type:device_code, urn:ietf:params:oauth:grant-type:token-exchange. An empty list allows every grant type. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Once set, removing it from the program fails at preview: set an empty list to remove the restriction. Which grant types Dex offers at all is set server-wide in Dex's oauth2.grantTypes.
         """
         return pulumi.get(self, "grant_types")
+
+    @_builtins.property
+    @pulumi.getter(name="graphUrl")
+    def graph_url(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        The Microsoft Graph endpoint. Defaults to 'https://graph.microsoft.com'; set it for a national cloud. Must be an absolute http or https URL.
+        """
+        return pulumi.get(self, "graph_url")
+
+    @_builtins.property
+    @pulumi.getter(name="groupNameFormat")
+    def group_name_format(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        How groups appear in the groups claim and in allowedGroups: 'name' (Dex's default) or 'id'.
+        """
+        return pulumi.get(self, "group_name_format")
 
     @_builtins.property
     @pulumi.getter
@@ -362,6 +669,30 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
         return pulumi.get(self, "name")
 
     @_builtins.property
+    @pulumi.getter(name="onlySecurityGroups")
+    def only_security_groups(self) -> pulumi.Output[Optional[_builtins.bool]]:
+        """
+        If true, the groups claim holds only security groups. Defaults to false.
+        """
+        return pulumi.get(self, "only_security_groups")
+
+    @_builtins.property
+    @pulumi.getter(name="preferredUsernameField")
+    def preferred_username_field(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        The Microsoft Graph user field Dex uses as preferred_username: 'name', 'email', 'mailNickname' or 'onPremisesSamAccountName'. Unset, preferred_username stays empty. Needs Dex v2.46 or later.
+        """
+        return pulumi.get(self, "preferred_username_field")
+
+    @_builtins.property
+    @pulumi.getter(name="promptType")
+    def prompt_type(self) -> pulumi.Output[Optional[_builtins.str]]:
+        """
+        The prompt parameter Dex sends to Microsoft, for example 'select_account' or 'consent'. Unset, Dex sends none.
+        """
+        return pulumi.get(self, "prompt_type")
+
+    @_builtins.property
     @pulumi.getter(name="redirectUri")
     def redirect_uri(self) -> pulumi.Output[_builtins.str]:
         """
@@ -371,9 +702,25 @@ class AzureMicrosoftConnector(pulumi.CustomResource):
 
     @_builtins.property
     @pulumi.getter
+    def scopes(self) -> pulumi.Output[Optional[Sequence[_builtins.str]]]:
+        """
+        OAuth scopes Dex requests from Microsoft instead of 'user.read'. Dex adds 'directory.read.all' when it needs groups, and 'offline_access' when the client asks for it.
+        """
+        return pulumi.get(self, "scopes")
+
+    @_builtins.property
+    @pulumi.getter
     def tenant(self) -> pulumi.Output[_builtins.str]:
         """
         Microsoft Entra ID tenant: 'common' (work, school and personal Microsoft accounts), 'organizations' (work and school accounts), 'consumers' (personal Microsoft accounts), or a specific tenant ID (UUID) or verified domain such as 'contoso.onmicrosoft.com'.
         """
         return pulumi.get(self, "tenant")
+
+    @_builtins.property
+    @pulumi.getter(name="useGroupsAsWhitelist")
+    def use_groups_as_whitelist(self) -> pulumi.Output[Optional[_builtins.bool]]:
+        """
+        If true, the groups claim holds only the user's groups that allowedGroups lists. Defaults to false.
+        """
+        return pulumi.get(self, "use_groups_as_whitelist")
 
