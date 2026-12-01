@@ -115,7 +115,13 @@ func liveGetClient(t *testing.T, s integration.Server, id string) property.Map {
 // rawDex is a direct API client for setup that the provider does not manage.
 func rawDex(t *testing.T) api.DexClient {
 	t.Helper()
-	raw := &provider.DexConfig{Host: os.Getenv("DEX_LIVE_HOST"), Plaintext: ptrBool(true)}
+	return rawDexAt(t, os.Getenv("DEX_LIVE_HOST"))
+}
+
+// rawDexAt is rawDex for the Dex API at host.
+func rawDexAt(t *testing.T, host string) api.DexClient {
+	t.Helper()
+	raw := &provider.DexConfig{Host: host, Plaintext: ptrBool(true)}
 	if err := raw.Configure(t.Context()); err != nil {
 		t.Fatal(err)
 	}

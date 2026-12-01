@@ -35,6 +35,12 @@ func liveProvider(t *testing.T) integration.Server {
 	if host == "" {
 		t.Fatal("DEX_LIVE_HOST is not set; the dexlive suite needs a running Dex")
 	}
+	return providerAt(t, host)
+}
+
+// providerAt configures the provider against the Dex API at host.
+func providerAt(t *testing.T, host string) integration.Server {
+	t.Helper()
 	s := newTestProvider(t)
 	if err := s.Configure(p.ConfigureRequest{Args: property.NewMap(map[string]property.Value{
 		"host": str(host), "plaintext": property.New(true), "timeoutSeconds": property.New(10.0),
