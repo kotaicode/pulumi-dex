@@ -94,6 +94,7 @@ The provider reads no environment variables. To take connection settings from th
 
 | Provider | Dex servers | Tested in CI against |
 | --- | --- | --- |
+| 0.16.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP, including access restrictions on v2.46.1; browser logins and logout against a second v2.46.1 with sessions; OIDC logins through a v2.46.1 acting as upstream provider, with and without TLS; the authorization requests of GitLab, Google and Microsoft connectors |
 | 0.15.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP, including access restrictions on v2.46.1, and browser logins and logout against a second v2.46.1 with sessions |
 | 0.14.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP, including access restrictions on v2.46.1 |
 | 0.13.x | v2.45.x, v2.46.x | v2.45.1, v2.46.1 (release images, pinned by digest); LDAP logins against OpenLDAP |
@@ -343,19 +344,27 @@ const activeDirectory = new dex.LdapConnector("active-directory", {
 ### Generic Connector (OIDC)
 
 ```typescript
-const genericOidcConnector = new dex.Connector("github-oidc", {
-    connectorId: "github-oidc",
+const genericOidcConnector = new dex.Connector("keycloak", {
+    connectorId: "keycloak",
     type: "oidc",
-    name: "GitHub OIDC",
+    name: "Keycloak",
     oidcConfig: {
-        issuer: "https://token.actions.githubusercontent.com",
-        clientId: "your-github-oidc-client-id",
+        issuer: "https://keycloak.example.com/realms/main",
+        clientId: "dex",
         clientSecret: "your-secret",
         redirectUri: "https://dex.example.com/callback",
-        scopes: ["openid", "email", "profile"],
+        scopes: ["openid", "email", "profile", "groups"],
+        // Optional: trust a private CA (inline PEM), take groups from the token,
+        // and admit only members of these groups.
+        rootCas: [fs.readFileSync("keycloak-ca.pem", "utf8")],
+        insecureEnableGroups: true,
+        allowedGroups: ["dex-admins", "dex-users"],
+        claimMapping: { preferredUsernameKey: "preferred_username" },
     },
 }, { provider });
 ```
+
+See [`dex.Connector`](#dexconnector) for every OIDC setting, grouped by what it does.
 
 ### Generic Connector (Raw JSON)
 
@@ -531,6 +540,76 @@ Instead of step 1, `pulumi state delete <urn of the Connector>` removes the old 
 - An alias from `dex.Connector` to `dex.LdapConnector` does not work: the preview fails because the old state cannot be read as an `LdapConnector`, and nothing changes.
 - Keep `userSearch.idAttr` as it was. A different `idAttr` gives every user a new user ID, and the applications that use Dex then treat them as new users.
 
+## Connector Field Coverage
+
+Which Dex settings each connector resource covers, the Dex version each needs, and how CI shows that Dex applies it. "Login" means a browser login through the connector to a real provider (a Dex v2.46.1 acting as upstream OIDC provider); "request" means the authorization request Dex sends to the provider, which CI reads without a provider; "encoding" means wire-format, refresh and import tests only, because the effect needs the real provider. Unless marked v2.46, a field works on both Dex lines; the provider refuses v2.46 fields on Dex v2.45 before anything is written.
+
+**`Connector` with `oidcConfig`** (Dex type `oidc`):
+
+| Dex setting | `oidcConfig` field | Dex | Shown in CI by |
+| --- | --- | --- | --- |
+| `issuer`, `clientID`, `clientSecret`, `redirectURI`, `scopes` | `issuer`, `clientId`, `clientSecret`, `redirectUri`, `scopes` | both | login |
+| `issuerAlias` | `issuerAlias` | both | login; refused without it |
+| `providerDiscoveryOverrides.authURL` | `providerDiscoveryOverrides.authUrl` | both | request |
+| `providerDiscoveryOverrides.tokenURL`, `jwksURL` | `tokenUrl`, `jwksUrl` | both | login fails with a wrong URL |
+| `providerDiscoveryOverrides.userInfoURL` | `userInfoUrl` | v2.46 | login; fails with a wrong URL |
+| `providerDiscoveryOverrides.endSessionURL` | `endSessionUrl` | v2.46, with sessions | logout redirects to it |
+| `providerDiscoveryOverrides.deviceAuthURL` | none: accepted by Dex, unused by its OIDC connector (v2.46.1) | v2.46 | — |
+| `basicAuthUnsupported` | `basicAuthUnsupported` | both | encoding |
+| `rootCAs` | `rootCas` | both | login with PEM and base64 entries; refused with another CA |
+| `insecureSkipVerify` | `insecureSkipVerify` | both | login without a CA |
+| `insecureSkipEmailVerified` | `insecureSkipEmailVerified` | both | encoding |
+| `insecureEnableGroups`, `allowedGroups` | `insecureEnableGroups`, `allowedGroups` | both | login; a user outside the groups is refused |
+| `acrValues`, `promptType`, `pkceChallenge` | `acrValues`, `promptType`, `pkceChallenge` | both | request, and login |
+| `getUserInfo` | `getUserInfo` | both | login |
+| `userIDKey`, `userNameKey` | `userIdKey`, `userNameKey` | both | login |
+| `claimMapping` (`preferred_username`, `email`, `groups`), `overrideClaimMapping` | `claimMapping` (`preferredUsernameKey`, `emailKey`, `groupsKey`), `overrideClaimMapping` | both | login |
+| `claimModifications` (`filterGroupClaims`, `modifyGroupNames`, `newGroupFromClaims`) | `claimModifications` | both | login, with the order kept |
+| `hostedDomains` | none: deprecated in Dex, which refuses connectors that set it | — | — |
+| none | `insecureIssuer`: deprecated, Dex has no such setting | — | — |
+
+**`GitLabConnector`** (Dex type `gitlab`):
+
+| Dex setting | Field | Dex | Shown in CI by |
+| --- | --- | --- | --- |
+| `baseURL`, `clientID`, `redirectURI` | `baseURL`, `clientId`, `redirectUri` | both | request |
+| `clientSecret`, `groups`, `useLoginAsID`, `getGroupsPermission` | same names (`clientSecret`, `groups`, `useLoginAsID`, `getGroupsPermission`) | both | encoding |
+| `inheritedGroups` | `inheritedGroups` | v2.46 | request: Dex adds the `read_api` scope |
+| `rootCAData` | `rootCaPem` (PEM; sent base64-encoded) | both | Dex opens the connector with it, and not with invalid data |
+
+**`GoogleConnector`** (Dex type `google`). Dex's Google connector fetches Google's discovery document when it opens, so this check needs the Dex server to reach `accounts.google.com`:
+
+| Dex setting | Field | Dex | Shown in CI by |
+| --- | --- | --- | --- |
+| `clientID`, `redirectURI`, `scopes` | `clientId`, `redirectUri`, `scopes` | both | request |
+| `clientSecret`, `promptType`, `hostedDomains`, `groups`, `serviceAccountFilePath`, `domainToAdminEmail`, `fetchTransitiveGroupMembership` | same names | both | encoding |
+| `adminEmail` | none: deprecated in Dex; use `domainToAdminEmail` with the key `*` | — | — |
+
+**`AzureMicrosoftConnector`** (Dex type `microsoft`):
+
+| Dex setting | Field | Dex | Shown in CI by |
+| --- | --- | --- | --- |
+| `tenant`, `clientID`, `redirectURI`, `apiURL`, `promptType`, `domainHint`, `scopes` | `tenant`, `clientId`, `redirectUri`, `apiUrl`, `promptType`, `domainHint`, `scopes` | both | request |
+| `groupNameFormat` | `groupNameFormat` | both | Dex opens the connector with `id`, and not with an unknown value |
+| `clientAssertion` | `clientAssertion` | v2.46 | Dex opens the connector without a secret |
+| `clientSecret`, `groups`, `onlySecurityGroups`, `useGroupsAsWhitelist`, `emailToLowercase`, `graphURL` | `clientSecret`, `allowedGroups`, `onlySecurityGroups`, `useGroupsAsWhitelist`, `emailToLowercase`, `graphUrl` | both | encoding |
+| `batchGroupLookups`, `preferredUsernameField` | `batchGroupLookups`, `preferredUsernameField` | v2.46 | encoding |
+
+`GitHubConnector` covers every setting of Dex's GitHub connector except the deprecated `org` (use `orgs`). `AzureOidcConnector` and `CognitoOidcConnector` keep their typed fields and take every other OIDC setting through `extraOidc`. `LdapConnector` and `LocalConnector` cover their Dex connectors completely.
+
+### Files on the Dex host and inline values
+
+Some settings name a file that Dex reads on its own host; others carry the content inline. The provider never reads local files: it sends both as written, so a path must exist on the Dex server, not on the machine that runs Pulumi.
+
+| Setting | What Dex does with it |
+| --- | --- |
+| `Connector.oidcConfig.rootCas` entries | Reads a file at that path on the Dex host; if there is none, decodes the entry as base64 of PEM; otherwise uses it as PEM text. Inline PEM is recommended. |
+| `AzureMicrosoftConnector.clientAssertion` | Reads the file on the Dex host at every login. |
+| `GoogleConnector.serviceAccountFilePath` | Reads the service account file on the Dex host when the connector opens. |
+| `GitHubConnector.rootCA` | Reads the CA file on the Dex host. |
+| `LdapConnector.rootCa`, `clientCert`, `clientKey` | Read on the Dex host. |
+| `LdapConnector.rootCaPem`, `GitLabConnector.rootCaPem` | Inline PEM, sent base64-encoded as Dex's `rootCAData`. |
+
 ## Resources
 
 ### `dex.Client`
@@ -585,13 +664,17 @@ Manages a generic connector in Dex.
 
 **Note:** Exactly one of `oidcConfig` or `rawConfig` must be provided; preview fails otherwise. `oidcConfig` is only valid with `type: "oidc"`. `oidcConfig.extra` cannot contain keys that a typed `oidcConfig` field sets, in any spelling or letter case (for example `clientID` or `redirectURI`): Dex reads config keys case-insensitively, so such a key would replace the typed value.
 
-**Typed OIDC settings (since 0.16.0):** every setting of Dex's OIDC connector has a typed `oidcConfig` field: `issuerAlias`, `providerDiscoveryOverrides` (`authUrl`, `tokenUrl`, `jwksUrl`, `userInfoUrl`, `endSessionUrl`), `basicAuthUnsupported`, `rootCas`, `insecureSkipVerify`, `insecureEnableGroups`, `allowedGroups`, `acrValues`, `getUserInfo`, `userIdKey`, `promptType`, `pkceChallenge`, `overrideClaimMapping`, `claimMapping.preferredUsernameKey` and `claimModifications` (`newGroupFromClaims`, `filterGroupClaims`, `modifyGroupNames`). Two exceptions: Dex's deprecated `hostedDomains`, which has no effect, and `providerDiscoveryOverrides.deviceAuthURL`, which Dex v2.46 accepts but its OIDC connector never uses. Programs that set these keys through `extra` keep working unchanged: a key that has a typed field now stays accepted in `extra`, refresh keeps it there, and only setting it in both places fails at preview. Import puts each key in its typed field when that field holds the stored value exactly, and in `extra` otherwise; a stored `providerDiscoveryOverrides` with `deviceAuthURL` therefore stays in `extra` as a whole.
+#### OIDC settings
 
-- `providerDiscoveryOverrides.userInfoUrl` and `endSessionUrl` need Dex v2.46; on Dex v2.45 the provider refuses them before anything is written. `endSessionUrl` is where Dex sends the browser when a user logs out of Dex, so it also needs sessions enabled. Both must be absolute http or https URLs: Dex refuses to open a connector whose end-session URL has another scheme, which fails every login through it. Dex calls the userinfo endpoint only with `getUserInfo: true`, so preview warns about a `userInfoUrl` without it. Keys set through `extra` are not checked against the Dex version.
-- `rootCas` lists CA certificates that Dex trusts for the provider, in addition to the system roots. Dex reads each entry in this order: as a file path on the Dex host, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files, and an entry that holds a PEM header but no certificate fails at preview. On Dex v2.45 with any `providerDiscoveryOverrides` set, two checks fetch the provider's signing keys with the system roots instead of `rootCas`: the signature of userinfo responses that the provider signs as JWTs, and of ID tokens that clients present in a token exchange. Browser logins over TLS with `rootCas` and overrides, with and without `getUserInfo`, work on both lines.
-- `allowedGroups` needs `insecureEnableGroups: true` (typed or in `extra`): without it Dex reads no groups, ignores `allowedGroups` and lets every user log in, so preview refuses it.
-- `pkceChallenge` accepts Dex's values, `S256` and `plain`. With `plain`, Dex v2.45 and v2.46 send no PKCE code challenge, so the provider starts no PKCE flow, and a provider that checks PKCE refuses the login; preview warns. Use `S256`, or leave it out to let Dex choose from the provider's discovery document.
-- `claimModifications.filterGroupClaims.groupsFilter` must be a Go regular expression (RE2): Dex ignores an invalid filter and keeps every group, so preview refuses it. Each `newGroupFromClaims` entry needs at least one claim.
+Since 0.16.0 every setting of Dex's OIDC connector has a typed `oidcConfig` field; see [Connector Field Coverage](#connector-field-coverage) for the list, the Dex version each needs and how CI shows it. Grouped by what they do:
+
+- **Provider and discovery.** `issuer` is the URL Dex fetches the discovery document from. `issuerAlias` is the issuer that the discovery document and the ID tokens name, when it differs; without it Dex refuses such a provider. `providerDiscoveryOverrides` replaces discovered endpoints: `authUrl`, `tokenUrl` and `jwksUrl` on both Dex lines, `userInfoUrl` and `endSessionUrl` on Dex v2.46 only (the provider refuses them on v2.45 before anything is written). `endSessionUrl` is where Dex sends the browser when a user logs out of Dex, so it also needs sessions enabled. Both must be absolute http or https URLs: Dex refuses to open a connector whose end-session URL has another scheme, which fails every login through it. Dex v2.46 also accepts `deviceAuthURL`, but its OIDC connector never uses it, so it has no typed field.
+- **Authentication.** `clientId`, `clientSecret`, `redirectUri` and `scopes`. `basicAuthUnsupported: true` sends the client credentials in the token request body instead of HTTP basic authentication; unset, Dex decides by the issuer. `pkceChallenge` accepts Dex's values, `S256` and `plain`. With `plain`, Dex v2.45 and v2.46 send no PKCE code challenge, so the provider starts no PKCE flow, and a provider that checks PKCE refuses the login; preview warns. Use `S256`, or leave it out to let Dex choose from the discovery document. `promptType` is the `prompt` parameter, sent only when the client requests `offline_access` (default `consent`); `acrValues` becomes `acr_values`. `getUserInfo: true` makes Dex also read claims from the userinfo endpoint; preview warns about a `userInfoUrl` without it, because Dex calls the endpoint only then.
+- **Claims.** `userIdKey` (default `sub`) and `userNameKey` (default `name`) pick the claims for the user ID and name. `claimMapping` (`preferredUsernameKey`, `emailKey`, `groupsKey`) names the claims to use when the standard `preferred_username`, `email` or `groups` claim is missing; with `overrideClaimMapping: true` it applies even when they are present. `insecureSkipEmailVerified` treats a missing `email_verified` claim as true.
+- **Groups.** Dex reads groups only with `insecureEnableGroups: true`. Then, in this order: `claimModifications.filterGroupClaims.groupsFilter` (a Go regular expression; Dex ignores an invalid one and keeps every group, so preview refuses it) drops groups that do not match; `allowedGroups` refuses users in none of the listed groups and keeps only those groups; `claimModifications.modifyGroupNames` adds a prefix and suffix; `claimModifications.newGroupFromClaims` appends groups built from claim values, in the order listed (each entry needs at least one claim). `allowedGroups` without `insecureEnableGroups: true` (typed or in `extra`) is refused at preview: Dex would read no groups, ignore the list and let every user log in.
+- **Trust.** `rootCas` lists CA certificates that Dex trusts for the provider, in addition to the system roots. Dex reads each entry in this order: as a file path on the Dex host, then as base64-encoded PEM, then as PEM text. Inline PEM is recommended: the provider sends entries as written and never reads local files, and an entry that holds a PEM header but no certificate fails at preview. `insecureSkipVerify: true` turns certificate checks off. On Dex v2.45 with any `providerDiscoveryOverrides` set, two checks fetch the provider's signing keys with the system roots instead of `rootCas`: the signature of userinfo responses that the provider signs as JWTs, and of ID tokens that clients present in a token exchange. Browser logins over TLS with `rootCas` and overrides, with and without `getUserInfo`, work on both lines.
+
+**`extra` and programs from before 0.16.0.** `extra` still takes any Dex key without a typed field. Programs that set a now-typed key through `extra` keep working unchanged: the key stays accepted in `extra`, refresh keeps it there, and only setting it both typed and in `extra` fails at preview. Keys in `extra` are not checked against the Dex version. Import puts each key in its typed field when that field holds the stored value exactly, and in `extra` otherwise; a stored `providerDiscoveryOverrides` with `deviceAuthURL` therefore stays in `extra` as a whole.
 
 **Deprecated:** `oidcConfig.insecureIssuer`. Dex has no such setting in any version, so it never had an effect: it did not skip any issuer check. Preview warns when it is set. The provider still writes the key to the connector config, so existing stacks refresh without changes. If your provider's discovery document names a different issuer than the one you connect to, set `oidcConfig.issuerAlias`.
 
@@ -660,7 +743,9 @@ Manages a GitLab connector in Dex.
 - `baseURL` (string, optional) - GitLab instance URL, defaults to `https://gitlab.com`
 - `groups` (string[], optional) - Groups whitelist
 - `useLoginAsID` (bool, optional) - Use username as ID instead of internal ID, default: `false`
-- `getGroupsPermission` (bool, optional) - Include group permissions in groups claim, default: `false`
+- `getGroupsPermission` (bool, optional) - Add the user's role in each group to the groups claim (`group:owner`), default: `false`
+- `inheritedGroups` (bool, optional) - Include groups inherited from parent groups; Dex then requests the `read_api` scope (Dex v2.46 or later)
+- `rootCaPem` (string, optional) - PEM-encoded CA certificates for a self-hosted instance, sent inline as Dex's `rootCAData`
 
 ### `dex.GitHubConnector`
 
@@ -697,6 +782,8 @@ Manages a Google connector in Dex.
 - `groups` (string[], optional) - Group whitelist for G Suite
 - `serviceAccountFilePath` (string, optional) - Service account JSON file path for group fetching
 - `domainToAdminEmail` (map[string]string, optional) - Domain to admin email mapping for group fetching
+- `scopes` (string[], optional) - Scopes requested after `openid`, default: `profile`, `email`
+- `fetchTransitiveGroupMembership` (bool, optional) - Also include groups of groups
 
 ### `dex.LocalConnector`
 
@@ -795,14 +882,7 @@ Contributions are welcome! Please open an issue or submit a pull request.
 
 ## Dex Version Compatibility
 
-This provider has been tested with:
-- **Dex v2.4.0+** (with `DEX_API_CONNECTORS_CRUD=true`)
-
-The provider requires:
-- Dex gRPC API enabled
-- `DEX_API_CONNECTORS_CRUD=true` environment variable set on Dex (required for connector CRUD operations)
-
-For older Dex versions, connector management may not be available. Client management should work with any Dex version that exposes the gRPC API.
+See [Dex Compatibility](#dex-compatibility) for the supported Dex lines and what CI tests. The provider needs Dex's gRPC API, and managing connectors needs `DEX_API_CONNECTORS_CRUD=true` on the Dex server.
 
 ## Development
 
