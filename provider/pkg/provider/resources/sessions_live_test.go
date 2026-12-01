@@ -661,6 +661,16 @@ func TestSessions_SsoSharedWith(t *testing.T) {
 		}
 	})
 
+	// Only a direct login is shared: A shares with B and B with D, but a
+	// login to A reaches B and not D.
+	t.Run("no chains", func(t *testing.T) {
+		a.apply(t, map[string]property.Value{"ssoSharedWith": strs(b.id)})
+		b.apply(t, map[string]property.Value{"ssoSharedWith": strs(d.id)})
+		if got := skipsLogin(t, a.id, b.id, d.id); !got[b.id] || got[d.id] {
+			t.Errorf("login form skipped: B %v (want true), D %v (want false)", got[b.id], got[d.id])
+		}
+	})
+
 	t.Run("a client without the field", func(t *testing.T) {
 		plain := env.newClient(t, "sso-plain")
 		plain.apply(t, nil)
