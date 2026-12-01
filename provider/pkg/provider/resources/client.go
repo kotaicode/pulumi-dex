@@ -34,6 +34,7 @@ type ClientArgs struct {
 	PostLogoutRedirectUris []string `pulumi:"postLogoutRedirectUris,optional"`
 	RefreshTokenLifetime   *string  `pulumi:"refreshTokenLifetime,optional"`
 	BackchannelLogoutUri   *string  `pulumi:"backchannelLogoutUri,optional"`
+	SsoSharedWith          []string `pulumi:"ssoSharedWith,optional"`
 }
 
 // ClientState defines the outputs/state for a dex.Client resource.
@@ -76,6 +77,13 @@ func (c *ClientArgs) Annotate(a infer.Annotator) {
 		"when a browser session that this client takes part in ends through logout (Dex v2.46 or later, with sessions enabled). "+
 		"An absolute http or https URL; \"\" removes the URI from Dex. "+
 		"Leave it out to keep whatever Dex has; refresh then shows Dex's value as an output.")
+	a.Describe(&c.SsoSharedWith, "IDs of the clients that may reuse a browser session in which the user logged in to this client, "+
+		"without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). \"*\" shares with every client "+
+		"and must stand alone. Dex does not check that the client IDs exist. "+
+		"Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies "+
+		"its sessions.ssoSharedWithDefault (\"none\" unless set). The list can be changed but not emptied or removed: "+
+		"Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out "+
+		"with ssoSharedWithDefault: none, or for static clients in Dex's config file.")
 }
 
 // Annotate provides schema metadata for ClientState.
@@ -106,6 +114,7 @@ func (c *Client) Check(ctx context.Context, req infer.CheckRequest) (infer.Check
 			Reason: fmt.Sprintf("lists %s more than once; Dex only checks whether a connector is in the list", strings.Join(dup, ", "))})
 	}
 	failures = append(failures, uriListFailures(req.NewInputs, "postLogoutRedirectUris")...)
+	failures = append(failures, ssoSharedWithFailures(req.OldInputs, req.NewInputs)...)
 	if v, ok := req.NewInputs.GetOk("refreshTokenLifetime"); ok && v.IsString() && !slices.Contains(refreshTokenLifetimes, v.AsString()) {
 		failures = append(failures, p.CheckFailure{Property: "refreshTokenLifetime",
 			Reason: fmt.Sprintf("must be %q or %q", refreshTokenLifetimes[0], refreshTokenLifetimes[1])})
@@ -186,6 +195,7 @@ func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]
 		PostLogoutRedirectUris: args.PostLogoutRedirectUris,
 		RefreshTokenLifetime:   provider.PtrOr(args.RefreshTokenLifetime, ""),
 		BackchannelLogoutUri:   provider.PtrOr(args.BackchannelLogoutUri, ""),
+		SsoSharedWith:          args.SsoSharedWith,
 	}
 	if args.Public != nil {
 		client.Public = *args.Public
@@ -223,6 +233,7 @@ func (c *Client) Create(ctx context.Context, req infer.CreateRequest[ClientArgs]
 			PostLogoutRedirectUris: args.PostLogoutRedirectUris,
 			RefreshTokenLifetime:   args.RefreshTokenLifetime,
 			BackchannelLogoutUri:   args.BackchannelLogoutUri,
+			SsoSharedWith:          args.SsoSharedWith,
 		},
 		CreatedAt: &now,
 	}
@@ -282,6 +293,8 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 	lifetimeState, lifetimeInputs := readStringInput(client.RefreshTokenLifetime, req.Inputs.RefreshTokenLifetime,
 		refreshTokenLifetimes[0], refreshed)
 	backchannelState, backchannelInputs := readStringInput(client.BackchannelLogoutUri, req.Inputs.BackchannelLogoutUri, "", refreshed)
+	ssoState, ssoInputs := readListInput(client.SsoSharedWith, req.Inputs.SsoSharedWith,
+		listSet(raw.Inputs, "ssoSharedWith", req.Inputs.SsoSharedWith), refreshed)
 
 	// Build the state from Dex response
 	state := ClientState{
@@ -299,6 +312,7 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 			PostLogoutRedirectUris: postLogoutState,
 			RefreshTokenLifetime:   lifetimeState,
 			BackchannelLogoutUri:   backchannelState,
+			SsoSharedWith:          ssoState,
 		},
 		// Note: Dex API doesn't expose createdAt, so we keep the existing value if present
 		CreatedAt: req.State.CreatedAt,
@@ -319,6 +333,7 @@ func (c *Client) Read(ctx context.Context, req infer.ReadRequest[ClientArgs, Cli
 		PostLogoutRedirectUris: postLogoutInputs,
 		RefreshTokenLifetime:   lifetimeInputs,
 		BackchannelLogoutUri:   backchannelInputs,
+		SsoSharedWith:          ssoInputs,
 	}
 	// A secret that Dex generated is state, not an input: on refresh, report it
 	// as an input only if the program set one, or the next preview would
@@ -344,6 +359,7 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 	raw, _ := infer.GetRawRequest[p.UpdateRequest](ctx)
 	manageAllowed := listSet(raw.Inputs, "allowedConnectors", args.AllowedConnectors)
 	managePostLogout := listSet(raw.Inputs, "postLogoutRedirectUris", args.PostLogoutRedirectUris)
+	manageSSO := listSet(raw.Inputs, "ssoSharedWith", args.SsoSharedWith)
 	cleared := clearedClientFields(oldState.ClientArgs, args)
 	// An empty list is sent as no list, so Dex would keep a list that refresh
 	// reported, even one set outside the program.
@@ -352,6 +368,9 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 	}
 	if managePostLogout && len(args.PostLogoutRedirectUris) == 0 && len(oldState.PostLogoutRedirectUris) > 0 {
 		cleared = append(cleared, "postLogoutRedirectUris")
+	}
+	if manageSSO && len(args.SsoSharedWith) == 0 && len(oldState.SsoSharedWith) > 0 {
+		cleared = append(cleared, "ssoSharedWith")
 	}
 	if len(cleared) > 0 {
 		return infer.UpdateResponse[ClientState]{}, fmt.Errorf("dex update client %q: %s",
@@ -387,6 +406,10 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 	if backchannel == nil {
 		backchannel = oldState.BackchannelLogoutUri
 	}
+	sso := args.SsoSharedWith
+	if !manageSSO {
+		sso = oldState.SsoSharedWith
+	}
 
 	// In preview/dry-run mode, skip actual Dex API calls and return expected state
 	// This check MUST come before any config checks or Dex calls
@@ -398,6 +421,7 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 		state.PostLogoutRedirectUris = postLogout
 		state.RefreshTokenLifetime = lifetime
 		state.BackchannelLogoutUri = backchannel
+		state.SsoSharedWith = sso
 		return infer.UpdateResponse[ClientState]{
 			Output: state,
 		}, nil
@@ -428,6 +452,7 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 		RefreshTokenLifetime:   args.RefreshTokenLifetime,
 		// Sent when set, so "" removes the URI; Dex applies it by presence.
 		BackchannelLogoutUri: args.BackchannelLogoutUri,
+		SsoSharedWith:        args.SsoSharedWith,
 	}
 
 	// Call Dex UpdateClient
@@ -459,6 +484,7 @@ func (c *Client) Update(ctx context.Context, req infer.UpdateRequest[ClientArgs,
 			PostLogoutRedirectUris: postLogout,
 			RefreshTokenLifetime:   lifetime,
 			BackchannelLogoutUri:   backchannel,
+			SsoSharedWith:          sso,
 		},
 		CreatedAt: oldState.CreatedAt, // Preserve createdAt
 	}
@@ -611,6 +637,9 @@ func requireClientFeatures(ctx context.Context, dryRun bool, op string, args Cli
 	if args.BackchannelLogoutUri != nil || inputSet(rawInputs, "backchannelLogoutUri") {
 		needed = append(needed, provider.ClientBackchannelLogoutUri)
 	}
+	if listSet(rawInputs, "ssoSharedWith", args.SsoSharedWith) {
+		needed = append(needed, provider.ClientSsoSharedWith)
+	}
 	if len(needed) == 0 {
 		return nil
 	}
@@ -624,6 +653,42 @@ func requireClientFeatures(ctx context.Context, dryRun bool, op string, args Cli
 		}
 	}
 	return nil
+}
+
+// ssoSharedWithFailures checks ssoSharedWith: a non-empty list without
+// duplicates in which "*" stands alone. An empty list is refused even on a new
+// client, because Dex receives it as no list and applies its server-wide
+// default, which may share with every client; so is removing a managed list.
+func ssoSharedWithFailures(oldInputs, newInputs property.Map) []p.CheckFailure {
+	const noOne = "Dex's API cannot store an empty list: it receives one as no list and applies sessions.ssoSharedWithDefault. " +
+		"To share with no one, leave the field out on a Dex whose ssoSharedWithDefault is \"none\" (Dex's default), " +
+		"or define the client statically in Dex's config file"
+	var failures []p.CheckFailure
+	fail := func(reason string) {
+		failures = append(failures, p.CheckFailure{Property: "ssoSharedWith", Reason: reason})
+	}
+	if old, ok := oldInputs.GetOk("ssoSharedWith"); ok && old.IsArray() && old.AsArray().Len() > 0 && !inputSet(newInputs, "ssoSharedWith") {
+		fail(cannotClear("ssoSharedWith") + ". " + noOne)
+	}
+	v, ok := newInputs.GetOk("ssoSharedWith")
+	if !ok || !v.IsArray() {
+		return failures
+	}
+	if v.AsArray().Len() == 0 {
+		fail("cannot be empty. " + noOne)
+	}
+	if dup := duplicateEntries(newInputs, "ssoSharedWith"); len(dup) > 0 {
+		fail(fmt.Sprintf("lists %s more than once", strings.Join(dup, ", ")))
+	}
+	if v.AsArray().Len() > 1 {
+		for _, e := range v.AsArray().All() {
+			if e.IsString() && e.AsString() == "*" {
+				fail("\"*\" shares with every client and must be the only entry")
+				break
+			}
+		}
+	}
+	return failures
 }
 
 // refreshTokenLifetimes are the values Dex accepts for a client's refresh

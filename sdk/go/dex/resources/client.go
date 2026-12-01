@@ -38,6 +38,8 @@ type Client struct {
 	RefreshTokenLifetime pulumi.StringPtrOutput `pulumi:"refreshTokenLifetime"`
 	// Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
 	Secret pulumi.StringPtrOutput `pulumi:"secret"`
+	// IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
+	SsoSharedWith pulumi.StringArrayOutput `pulumi:"ssoSharedWith"`
 	// List of trusted peer client IDs that can exchange tokens with this client.
 	TrustedPeers pulumi.StringArrayOutput `pulumi:"trustedPeers"`
 }
@@ -128,6 +130,8 @@ type clientArgs struct {
 	RefreshTokenLifetime *string `pulumi:"refreshTokenLifetime"`
 	// Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
 	Secret *string `pulumi:"secret"`
+	// IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
+	SsoSharedWith []string `pulumi:"ssoSharedWith"`
 	// List of trusted peer client IDs that can exchange tokens with this client.
 	TrustedPeers []string `pulumi:"trustedPeers"`
 }
@@ -154,6 +158,8 @@ type ClientArgs struct {
 	RefreshTokenLifetime pulumi.StringPtrInput
 	// Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
 	Secret pulumi.StringPtrInput
+	// IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
+	SsoSharedWith pulumi.StringArrayInput
 	// List of trusted peer client IDs that can exchange tokens with this client.
 	TrustedPeers pulumi.StringArrayInput
 }
@@ -298,6 +304,11 @@ func (o ClientOutput) RefreshTokenLifetime() pulumi.StringPtrOutput {
 // Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
 func (o ClientOutput) Secret() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *Client) pulumi.StringPtrOutput { return v.Secret }).(pulumi.StringPtrOutput)
+}
+
+// IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
+func (o ClientOutput) SsoSharedWith() pulumi.StringArrayOutput {
+	return o.ApplyT(func(v *Client) pulumi.StringArrayOutput { return v.SsoSharedWith }).(pulumi.StringArrayOutput)
 }
 
 // List of trusted peer client IDs that can exchange tokens with this client.

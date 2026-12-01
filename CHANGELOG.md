@@ -23,6 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shows it as an output and import adopts it. Removing a managed URI from the program fails at
   preview and points to `""`. Preview rejects values that are not absolute http or https URLs. On
   Dex v2.45 preview refuses the field before anything is written. `getClient` returns it.
+- `ssoSharedWith` on `Client` (Dex v2.46 or later, with sessions enabled in Dex): the clients that
+  may reuse a browser session in which the user logged in to this client, without a new login;
+  `"*"` means every client and must be the only entry. Leaving it out keeps whatever Dex has, and
+  Dex then applies its `sessions.ssoSharedWithDefault`; refresh shows a list set outside Pulumi as an
+  output and import adopts it. Dex's API cannot store an empty list, so preview refuses `[]` (even on
+  a new client) and removing a managed list; sharing with no one is possible by leaving the field
+  out on a Dex whose `ssoSharedWithDefault` is `none`, or for static clients in Dex's config file.
+  Duplicates fail at preview. On Dex v2.45 preview refuses the field before anything is written.
+  `getClient` returns it.
 
 ## [0.14.0] - 2026-12-01
 

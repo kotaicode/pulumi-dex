@@ -41,6 +41,7 @@ type GetClientResult struct {
 	PostLogoutRedirectUris []string `pulumi:"postLogoutRedirectUris"`
 	RefreshTokenLifetime   string   `pulumi:"refreshTokenLifetime"`
 	BackchannelLogoutUri   string   `pulumi:"backchannelLogoutUri"`
+	SsoSharedWith          []string `pulumi:"ssoSharedWith"`
 }
 
 func (f *GetClient) Annotate(a infer.Annotator) {
@@ -65,6 +66,8 @@ func (r *GetClientResult) Annotate(a infer.Annotator) {
 	a.Describe(&r.PostLogoutRedirectUris, "URIs Dex may redirect to after a logout the client starts. Always empty on Dex v2.45.")
 	a.Describe(&r.RefreshTokenLifetime, "\"standalone\" or \"session\"; empty means Dex's default, standalone. Always empty on Dex v2.45.")
 	a.Describe(&r.BackchannelLogoutUri, "URI Dex posts logout tokens to, or empty. Always empty on Dex v2.45.")
+	a.Describe(&r.SsoSharedWith, "Client IDs that may reuse this client's browser sessions; \"*\" means every client. "+
+		"Empty when the client has no list, and then Dex's sessions.ssoSharedWithDefault applies. Always empty on Dex v2.45.")
 }
 
 func (f *GetClient) Invoke(ctx context.Context, req infer.FunctionRequest[GetClientArgs]) (infer.FunctionResponse[GetClientResult], error) {
@@ -92,7 +95,7 @@ func (f *GetClient) Invoke(ctx context.Context, req infer.FunctionRequest[GetCli
 		AllowedConnectors: c.GetAllowedConnectors(),
 
 		PostLogoutRedirectUris: c.GetPostLogoutRedirectUris(), RefreshTokenLifetime: c.GetRefreshTokenLifetime(),
-		BackchannelLogoutUri: c.GetBackchannelLogoutUri(),
+		BackchannelLogoutUri: c.GetBackchannelLogoutUri(), SsoSharedWith: c.GetSsoSharedWith(),
 	}}, nil
 }
 

@@ -89,6 +89,10 @@ export class Client extends pulumi.CustomResource {
      */
     declare public readonly secret: pulumi.Output<string | undefined>;
     /**
+     * IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
+     */
+    declare public readonly ssoSharedWith: pulumi.Output<string[] | undefined>;
+    /**
      * List of trusted peer client IDs that can exchange tokens with this client.
      */
     declare public readonly trustedPeers: pulumi.Output<string[] | undefined>;
@@ -123,6 +127,7 @@ export class Client extends pulumi.CustomResource {
             resourceInputs["redirectUris"] = args?.redirectUris;
             resourceInputs["refreshTokenLifetime"] = args?.refreshTokenLifetime;
             resourceInputs["secret"] = args?.secret ? pulumi.secret(args.secret) : undefined;
+            resourceInputs["ssoSharedWith"] = args?.ssoSharedWith;
             resourceInputs["trustedPeers"] = args?.trustedPeers;
             resourceInputs["createdAt"] = undefined /*out*/;
         } else {
@@ -137,6 +142,7 @@ export class Client extends pulumi.CustomResource {
             resourceInputs["redirectUris"] = undefined /*out*/;
             resourceInputs["refreshTokenLifetime"] = undefined /*out*/;
             resourceInputs["secret"] = undefined /*out*/;
+            resourceInputs["ssoSharedWith"] = undefined /*out*/;
             resourceInputs["trustedPeers"] = undefined /*out*/;
         }
         opts = pulumi.mergeOptions(utilities.resourceOptsDefaults(), opts);
@@ -192,6 +198,10 @@ export interface ClientArgs {
      * Client secret for the OAuth2 client. If not provided, a secure random secret will be generated automatically.
      */
     secret?: pulumi.Input<string | undefined>;
+    /**
+     * IDs of the clients that may reuse a browser session in which the user logged in to this client, without logging in again (single sign-on; Dex v2.46 or later, with sessions enabled). "*" shares with every client and must stand alone. Dex does not check that the client IDs exist. Leave it out to keep whatever Dex has; refresh then shows Dex's list as an output. Without a list, Dex applies its sessions.ssoSharedWithDefault ("none" unless set). The list can be changed but not emptied or removed: Dex's API cannot store an empty list, so sharing with no one is only possible by leaving the field out with ssoSharedWithDefault: none, or for static clients in Dex's config file.
+     */
+    ssoSharedWith?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**
      * List of trusted peer client IDs that can exchange tokens with this client.
      */

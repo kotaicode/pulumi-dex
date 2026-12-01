@@ -63,6 +63,10 @@ export interface GetClientResult {
      */
     readonly secret: string;
     /**
+     * Client IDs that may reuse this client's browser sessions; "*" means every client. Empty when the client has no list, and then Dex's sessions.ssoSharedWithDefault applies. Always empty on Dex v2.45.
+     */
+    readonly ssoSharedWith: string[];
+    /**
      * Client IDs that may exchange tokens for this client.
      */
     readonly trustedPeers: string[];

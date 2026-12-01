@@ -52,7 +52,7 @@ func stringOf(m property.Map, key string) string {
 }
 
 // sessionFieldKeys are the client inputs for sessions and logout.
-var sessionFieldKeys = []string{"refreshTokenLifetime", "postLogoutRedirectUris", "backchannelLogoutUri"}
+var sessionFieldKeys = []string{"refreshTokenLifetime", "postLogoutRedirectUris", "backchannelLogoutUri", "ssoSharedWith"}
 
 func lifetimeProgram(lifetime string) property.Map {
 	return clientProgram(map[string]property.Value{"refreshTokenLifetime": str(lifetime)})
@@ -589,5 +589,195 @@ func TestGetClient_backchannelLogoutUri(t *testing.T) {
 	}
 	if got := stringOf(c, "backchannelLogoutUri"); got != "https://web.example.com/backchannel" {
 		t.Errorf("getClient backchannelLogoutUri = %q", got)
+	}
+}
+
+func ssoProgram(peers ...string) property.Map {
+	return clientProgram(map[string]property.Value{"ssoSharedWith": strs(peers...)})
+}
+
+func TestClientSsoSharedWith_lifecycle(t *testing.T) {
+	c := newClientUnderTest(t, newFakeDex())
+	if err := c.apply(ssoProgram("web", "cli"), false); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if got := c.remote().SsoSharedWith; !slices.Equal(got, []string{"web", "cli"}) {
+		t.Fatalf("Dex stores %v after create", got)
+	}
+	c.refresh()
+	if got, _ := stringsOf(c.inputs, "ssoSharedWith"); !slices.Equal(got, []string{"web", "cli"}) {
+		t.Errorf("refreshed inputs %v", got)
+	}
+	if d, f := c.preview(ssoProgram("web", "cli")); d.HasChanges || len(f) > 0 {
+		t.Errorf("preview after refresh: changes %s, failures %v", diffKeys(d), f)
+	}
+	c.update(func(cl *api.Client) { cl.SsoSharedWith = []string{"cli", "web"} })
+	c.refresh()
+	if d, f := c.preview(ssoProgram("web", "cli")); d.HasChanges || len(f) > 0 {
+		t.Errorf("preview after a reordering in Dex: changes %s, failures %v", diffKeys(d), f)
+	}
+	for _, next := range [][]string{{"web"}, {"*"}, {"other"}} {
+		if d, f := c.preview(ssoProgram(next...)); !strings.Contains(diffKeys(d), "ssoSharedWith") || len(f) > 0 {
+			t.Errorf("preview of %v: changes %s, failures %v", next, diffKeys(d), f)
+		}
+		if err := c.apply(ssoProgram(next...), false); err != nil {
+			t.Fatalf("update to %v: %v", next, err)
+		}
+		if got := c.remote().SsoSharedWith; !slices.Equal(got, next) {
+			t.Errorf("Dex stores %v after the update to %v", got, next)
+		}
+		c.refresh()
+		if d, f := c.preview(ssoProgram(next...)); d.HasChanges || len(f) > 0 {
+			t.Errorf("preview after the update to %v: changes %s, failures %v", next, diffKeys(d), f)
+		}
+	}
+}
+
+func TestClientSsoSharedWith_checkRules(t *testing.T) {
+	const noOne = "ssoSharedWithDefault"
+	for name, tc := range map[string]struct {
+		managed property.Map // empty: a new client
+		next    property.Map
+		want    []string
+	}{
+		"empty on create":           {property.Map{}, ssoProgram(), []string{"cannot be empty", noOne, "statically"}},
+		"emptied":                   {ssoProgram("web"), ssoProgram(), []string{"cannot be empty", noOne}},
+		"removed":                   {ssoProgram("web"), clientProgram(nil), []string{"ignores", "non-empty", "delete the client and create it again", noOne}},
+		"star with others":          {property.Map{}, ssoProgram("*", "web"), []string{`"*"`, "only entry"}},
+		"duplicates":                {property.Map{}, ssoProgram("web", "cli", "web"), []string{`"web"`, "more than once"}},
+		"star with others, managed": {ssoProgram("web"), ssoProgram("web", "*"), []string{"only entry"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := newClientUnderTest(t, newFakeDex())
+			if tc.managed.Len() > 0 {
+				if err := c.apply(tc.managed, false); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, failures := c.check(tc.next)
+			if len(failures) != 1 || failures[0].Property != "ssoSharedWith" {
+				t.Fatalf("failures = %v, want one for ssoSharedWith", failures)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(failures[0].Reason, want) {
+					t.Errorf("reason %q should mention %q", failures[0].Reason, want)
+				}
+			}
+		})
+	}
+
+	c := newClientUnderTest(t, newFakeDex())
+	for _, ok := range [][]string{{"*"}, {"web"}, {"web", "cli"}} {
+		if _, failures := c.check(ssoProgram(ok...)); len(failures) > 0 {
+			t.Errorf("%v: failures %v", ok, failures)
+		}
+	}
+	unknown := property.New(property.Computed)
+	for _, program := range []property.Map{
+		clientProgram(map[string]property.Value{"ssoSharedWith": unknown}),
+		clientProgram(map[string]property.Value{"ssoSharedWith": property.New([]property.Value{unknown, str("web")})}),
+	} {
+		if _, failures := c.check(program); len(failures) > 0 {
+			t.Errorf("unknown values: failures %v", failures)
+		}
+	}
+	// Whatever the unknown entry turns out to be, "*" does not stand alone.
+	if _, failures := c.check(clientProgram(map[string]property.Value{"ssoSharedWith": property.New([]property.Value{unknown, str("*")})})); len(failures) != 1 {
+		t.Errorf(`"*" next to an unknown entry: failures %v, want one`, failures)
+	}
+}
+
+// An explicit empty list cannot reach Dex even if Check was skipped: Dex
+// would keep the list that refresh reported.
+func TestClientSsoSharedWith_updateRefusesEmptying(t *testing.T) {
+	c := newClientUnderTest(t, newFakeDex())
+	if err := c.apply(clientProgram(nil), false); err != nil {
+		t.Fatal(err)
+	}
+	c.update(func(cl *api.Client) { cl.SsoSharedWith = []string{"web"} })
+	c.refresh()
+	checked, _ := c.check(ssoProgram())
+	before := c.writes()
+	for _, dryRun := range []bool{true, false} {
+		_, err := c.s.Update(p.UpdateRequest{ID: c.id, Urn: clientTestURN, State: c.state, OldInputs: c.inputs, Inputs: checked, DryRun: dryRun})
+		if err == nil || !strings.Contains(err.Error(), "ssoSharedWith") {
+			t.Errorf("dryRun=%v: err = %v, want a refusal naming ssoSharedWith", dryRun, err)
+		}
+	}
+	if c.writes() != before {
+		t.Error("the refused update wrote to Dex")
+	}
+}
+
+func TestClientSsoSharedWith_unmanagedListIsPreservedAndImported(t *testing.T) {
+	c := newClientUnderTest(t, newFakeDex())
+	if err := c.apply(clientProgram(nil), false); err != nil {
+		t.Fatal(err)
+	}
+	if got := c.remote().SsoSharedWith; len(got) != 0 {
+		t.Fatalf("create without the field stored %v", got)
+	}
+	c.update(func(cl *api.Client) { cl.SsoSharedWith = []string{"*"} })
+	c.refresh()
+	if _, ok := c.inputs.GetOk("ssoSharedWith"); ok {
+		t.Error("refresh moved ssoSharedWith into the inputs")
+	}
+	if got, _ := stringsOf(c.state, "ssoSharedWith"); !slices.Equal(got, []string{"*"}) {
+		t.Errorf("refreshed state %v, want Dex's list as an output", got)
+	}
+	if d, f := c.preview(clientProgram(nil)); d.HasChanges || len(f) > 0 {
+		t.Errorf("preview without the field: changes %s, failures %v", diffKeys(d), f)
+	}
+	renamed := clientProgram(map[string]property.Value{"name": str("Renamed")})
+	if err := c.apply(renamed, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := c.remote(); got.Name != "Renamed" || !slices.Equal(got.SsoSharedWith, []string{"*"}) {
+		t.Errorf("after an update without the field: name %q, list %v", got.Name, got.SsoSharedWith)
+	}
+	if got, _ := stringsOf(c.state, "ssoSharedWith"); !slices.Equal(got, []string{"*"}) {
+		t.Errorf("state after the update %v, want the list Dex kept", got)
+	}
+	imported, err := c.s.Read(p.ReadRequest{ID: c.id, Urn: clientTestURN})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := stringsOf(imported.Inputs, "ssoSharedWith"); !slices.Equal(got, []string{"*"}) {
+		t.Errorf("import: inputs %v, want Dex's list", got)
+	}
+}
+
+func TestClientSsoSharedWith_refusedOnDex245(t *testing.T) {
+	dex := newFakeDex()
+	dex.version = &api.VersionResp{Server: "v2.45.1", Api: 3}
+	c := newClientUnderTest(t, dex)
+	for _, dryRun := range []bool{true, false} {
+		if err := c.apply(ssoProgram("web"), dryRun); err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
+			t.Errorf("create, dryRun=%v: err = %v, want the version refusal", dryRun, err)
+		}
+	}
+	if err := c.apply(clientProgram(nil), false); err != nil {
+		t.Fatal(err)
+	}
+	before := c.writes()
+	for _, dryRun := range []bool{true, false} {
+		if err := c.apply(ssoProgram("*"), dryRun); err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
+			t.Errorf("update, dryRun=%v: err = %v, want the version refusal", dryRun, err)
+		}
+	}
+	if c.writes() != before {
+		t.Error("the refused update wrote to Dex")
+	}
+}
+
+func TestGetClient_ssoSharedWith(t *testing.T) {
+	dex := seededDex()
+	dex.clients["web"].SsoSharedWith = []string{"cli"}
+	c, err := invoke(t, dex, "getClient", map[string]property.Value{"id": str("web")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := stringsOf(c, "ssoSharedWith"); !slices.Equal(got, []string{"cli"}) {
+		t.Errorf("getClient ssoSharedWith = %v", got)
 	}
 }

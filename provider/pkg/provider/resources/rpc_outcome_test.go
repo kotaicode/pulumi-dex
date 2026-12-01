@@ -242,6 +242,7 @@ func (f *fakeDex) CreateClient(_ context.Context, req *api.CreateClientReq) (*ap
 		f.clients[c.GetId()].PostLogoutRedirectUris = append([]string(nil), c.GetPostLogoutRedirectUris()...)
 		f.clients[c.GetId()].RefreshTokenLifetime = c.GetRefreshTokenLifetime()
 		f.clients[c.GetId()].BackchannelLogoutUri = c.GetBackchannelLogoutUri()
+		f.clients[c.GetId()].SsoSharedWith = append([]string(nil), c.GetSsoSharedWith()...)
 	}
 	if f.createErr != nil {
 		return nil, f.createErr
@@ -281,6 +282,9 @@ func (f *fakeDex) UpdateClient(_ context.Context, req *api.UpdateClientReq) (*ap
 	}
 	if req.BackchannelLogoutUri != nil && f.accessSupported() {
 		c.BackchannelLogoutUri = req.GetBackchannelLogoutUri()
+	}
+	if req.SsoSharedWith != nil && f.accessSupported() {
+		c.SsoSharedWith = req.SsoSharedWith
 	}
 	if req.Name != "" {
 		c.Name = req.Name
