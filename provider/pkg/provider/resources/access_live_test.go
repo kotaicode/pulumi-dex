@@ -26,8 +26,9 @@ import (
 // Dex stores a client's allowedConnectors without checking it, so only logins
 // prove that it is enforced. The tests set it through the provider and log in
 // through the LDAP connector of the LDAP login tests (see
-// ldap_login_live_test.go for the environment). On Dex v2.45 they prove that
-// the provider refuses the field before writing anything.
+// ldap_login_live_test.go for the environment). On Dex v2.45 they skip, and
+// separate tests prove that the provider refuses the fields before writing
+// anything.
 // =============================================================================
 
 // tokenResponse is Dex's answer at the token endpoint.
@@ -128,7 +129,99 @@ func accessClientProgram(id string, extra map[string]property.Value) property.Ma
 	}, extra))
 }
 
+// clientFieldsV246 are the client inputs that Dex v2.45 would drop, each with
+// a value for the refusal test.
+var clientFieldsV246 = []struct {
+	field string
+	value property.Value
+}{
+	{"allowedConnectors", strs("ldap-login")},
+}
+
+// On Dex v2.45, client fields from v2.46 would be dropped without an error, so
+// the provider refuses them before writing anything: on create and on update,
+// in preview and in apply.
+func TestLive_ClientFieldsRefusedOnV245(t *testing.T) {
+	if minor := liveMinor(t); minor == 0 || minor >= 46 {
+		t.Skip("only for Dex v2.45")
+	}
+	s := liveProvider(t)
+	raw := rawDex(t)
+	urn := testURN("dex:resources:Client")
+
+	for _, tc := range clientFieldsV246 {
+		t.Run(tc.field, func(t *testing.T) {
+			clientID := liveID("v245-client")
+			t.Cleanup(func() {
+				_, _ = raw.DeleteClient(context.Background(), &api.DeleteClientReq{Id: clientID}) //nolint:errcheck // best-effort cleanup
+			})
+			program := accessClientProgram(clientID, map[string]property.Value{tc.field: tc.value})
+			checked, err := s.Check(p.CheckRequest{Urn: urn, Inputs: program})
+			if err != nil || len(checked.Failures) > 0 {
+				t.Fatalf("Check: %v %v", err, checked.Failures)
+			}
+			for _, dryRun := range []bool{true, false} {
+				_, err := s.Create(p.CreateRequest{Urn: urn, Properties: checked.Inputs, DryRun: dryRun})
+				if err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
+					t.Errorf("create, dryRun=%v: err = %v, want the version refusal", dryRun, err)
+				}
+			}
+			if _, err := raw.GetClient(t.Context(), &api.GetClientReq{Id: clientID}); err == nil {
+				t.Error("the refused create wrote the client to Dex")
+			}
+
+			// An existing client: adding the field is refused and Dex keeps the client as it was.
+			before := accessClientProgram(clientID, nil)
+			oldInputs, err := s.Check(p.CheckRequest{Urn: urn, Inputs: before})
+			if err != nil || len(oldInputs.Failures) > 0 {
+				t.Fatalf("Check: %v %v", err, oldInputs.Failures)
+			}
+			created, err := s.Create(p.CreateRequest{Urn: urn, Properties: oldInputs.Inputs})
+			if err != nil {
+				t.Fatalf("Create without the field: %v", err)
+			}
+			after := accessClientProgram(clientID, map[string]property.Value{"name": str("Renamed"), tc.field: tc.value})
+			checked, err = s.Check(p.CheckRequest{Urn: urn, State: oldInputs.Inputs, Inputs: after})
+			if err != nil || len(checked.Failures) > 0 {
+				t.Fatalf("Check: %v %v", err, checked.Failures)
+			}
+			for _, dryRun := range []bool{true, false} {
+				_, err := s.Update(p.UpdateRequest{ID: clientID, Urn: urn, State: created.Properties, OldInputs: oldInputs.Inputs,
+					Inputs: checked.Inputs, DryRun: dryRun})
+				if err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
+					t.Errorf("update, dryRun=%v: err = %v, want the version refusal", dryRun, err)
+				}
+			}
+			if got, err := raw.GetClient(t.Context(), &api.GetClientReq{Id: clientID}); err != nil || got.GetClient().GetName() != "Access test" {
+				t.Errorf("after the refused update Dex has name %q (err %v), want it unchanged", got.GetClient().GetName(), err)
+			}
+		})
+	}
+
+	// getClient works on v2.45 and reports none of the fields.
+	t.Run("getClient", func(t *testing.T) {
+		clientID := liveID("v245-get")
+		t.Cleanup(func() {
+			_, _ = raw.DeleteClient(context.Background(), &api.DeleteClientReq{Id: clientID}) //nolint:errcheck // best-effort cleanup
+		})
+		if _, err := raw.CreateClient(t.Context(), &api.CreateClientReq{Client: &api.Client{
+			Id: clientID, Secret: ldapClientSecret, Name: "Access test", RedirectUris: []string{"http://127.0.0.1/callback"},
+		}}); err != nil {
+			t.Fatal(err)
+		}
+		got := liveGetClient(t, s, clientID)
+		for _, tc := range clientFieldsV246 {
+			if !cleared(got, tc.field) {
+				t.Errorf("getClient on v2.45: %s = %v, want none", tc.field, got.Get(tc.field))
+			}
+		}
+	})
+}
+
 func TestLive_ClientAllowedConnectors(t *testing.T) {
+	if liveMinor(t) < 46 {
+		t.Skip("needs Dex v2.46; TestLive_ClientFieldsRefusedOnV245 covers v2.45")
+	}
 	s := liveProvider(t)
 	raw := rawDex(t)
 	urn := testURN("dex:resources:Client")
@@ -136,35 +229,6 @@ func TestLive_ClientAllowedConnectors(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = raw.DeleteClient(context.Background(), &api.DeleteClientReq{Id: clientID}) //nolint:errcheck // best-effort cleanup
 	})
-
-	if liveMinor(t) < 46 {
-		program := accessClientProgram(clientID, map[string]property.Value{"allowedConnectors": strs("ldap-login")})
-		checked, err := s.Check(p.CheckRequest{Urn: urn, Inputs: program})
-		if err != nil || len(checked.Failures) > 0 {
-			t.Fatalf("Check: %v %v", err, checked.Failures)
-		}
-		for _, dryRun := range []bool{true, false} {
-			_, err := s.Create(p.CreateRequest{Urn: urn, Properties: checked.Inputs, DryRun: dryRun})
-			if err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
-				t.Errorf("create, dryRun=%v: err = %v, want the version refusal", dryRun, err)
-			}
-		}
-		if _, err := raw.GetClient(t.Context(), &api.GetClientReq{Id: clientID}); err == nil {
-			t.Error("the refused create wrote the client to Dex")
-		}
-
-		// getClient works on v2.45 and reports no restriction.
-		if _, err := raw.CreateClient(t.Context(), &api.CreateClientReq{Client: &api.Client{
-			Id: clientID, Secret: ldapClientSecret, Name: "Access test", RedirectUris: []string{"http://127.0.0.1/callback"},
-		}}); err != nil {
-			t.Fatal(err)
-		}
-		got := liveGetClient(t, s, clientID)
-		if v, ok := got.GetOk("allowedConnectors"); ok && !v.IsNull() && v.AsArray().Len() > 0 {
-			t.Errorf("getClient on v2.45: allowedConnectors = %v, want none", v)
-		}
-		return
-	}
 
 	env := ldapLoginEnvFrom(t)
 	otherID := liveID("access-other")
@@ -317,44 +381,54 @@ func liveGetConnector(t *testing.T, s integration.Server, id string) property.Ma
 	return resp.Return
 }
 
-func TestLive_ConnectorGrantTypes(t *testing.T) {
+// On Dex v2.45, connector grant types would be dropped without an error, so the
+// provider refuses them before writing anything.
+func TestLive_ConnectorGrantTypesRefusedOnV245(t *testing.T) {
+	if minor := liveMinor(t); minor == 0 || minor >= 46 {
+		t.Skip("only for Dex v2.45")
+	}
 	s := liveProvider(t)
 	raw := rawDex(t)
 	urn := testURN(tokenLdapConnector)
-
-	if liveMinor(t) < 46 {
-		id := liveID("grant-ldap")
-		t.Cleanup(func() {
-			_, _ = raw.DeleteConnector(context.Background(), &api.DeleteConnectorReq{Id: id}) //nolint:errcheck // best-effort cleanup
-		})
-		program := ldapProgram(ldapLoginEnv{connectorID: id}, map[string]property.Value{
-			"host": str("ldap.example.com:636"), "grantTypes": strs("password"),
-		})
-		checked, err := s.Check(p.CheckRequest{Urn: urn, Inputs: property.NewMap(program)})
-		if err != nil || len(checked.Failures) > 0 {
-			t.Fatalf("Check: %v %v", err, checked.Failures)
-		}
-		for _, dryRun := range []bool{true, false} {
-			_, err := s.Create(p.CreateRequest{Urn: urn, Properties: checked.Inputs, DryRun: dryRun})
-			if err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
-				t.Errorf("create, dryRun=%v: err = %v, want the version refusal", dryRun, err)
-			}
-		}
-		if got := storedConnector(t, raw, id); got != nil {
-			t.Errorf("the refused create wrote %v", got)
-		}
-
-		// getConnector works on v2.45 and reports no restriction.
-		if _, err := raw.CreateConnector(t.Context(), &api.CreateConnectorReq{Connector: &api.Connector{
-			Id: id, Type: "ldap", Name: "Grant types", Config: []byte(`{"host":"ldap.example.com:636"}`),
-		}}); err != nil {
-			t.Fatal(err)
-		}
-		if got, _ := grantTypesOf(liveGetConnector(t, s, id)); len(got) != 0 {
-			t.Errorf("getConnector on v2.45: grantTypes = %v, want none", got)
-		}
-		return
+	id := liveID("grant-ldap")
+	t.Cleanup(func() {
+		_, _ = raw.DeleteConnector(context.Background(), &api.DeleteConnectorReq{Id: id}) //nolint:errcheck // best-effort cleanup
+	})
+	program := ldapProgram(ldapLoginEnv{connectorID: id}, map[string]property.Value{
+		"host": str("ldap.example.com:636"), "grantTypes": strs("password"),
+	})
+	checked, err := s.Check(p.CheckRequest{Urn: urn, Inputs: property.NewMap(program)})
+	if err != nil || len(checked.Failures) > 0 {
+		t.Fatalf("Check: %v %v", err, checked.Failures)
 	}
+	for _, dryRun := range []bool{true, false} {
+		_, err := s.Create(p.CreateRequest{Urn: urn, Properties: checked.Inputs, DryRun: dryRun})
+		if err == nil || !strings.Contains(err.Error(), "needs Dex v2.46") {
+			t.Errorf("create, dryRun=%v: err = %v, want the version refusal", dryRun, err)
+		}
+	}
+	if got := storedConnector(t, raw, id); got != nil {
+		t.Errorf("the refused create wrote %v", got)
+	}
+
+	// getConnector works on v2.45 and reports no restriction.
+	if _, err := raw.CreateConnector(t.Context(), &api.CreateConnectorReq{Connector: &api.Connector{
+		Id: id, Type: "ldap", Name: "Grant types", Config: []byte(`{"host":"ldap.example.com:636"}`),
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := grantTypesOf(liveGetConnector(t, s, id)); len(got) != 0 {
+		t.Errorf("getConnector on v2.45: grantTypes = %v, want none", got)
+	}
+}
+
+func TestLive_ConnectorGrantTypes(t *testing.T) {
+	if liveMinor(t) < 46 {
+		t.Skip("needs Dex v2.46; TestLive_ConnectorGrantTypesRefusedOnV245 covers v2.45")
+	}
+	s := liveProvider(t)
+	raw := rawDex(t)
+	urn := testURN(tokenLdapConnector)
 
 	env := ldapLoginEnvFrom(t)
 	clientID := liveID("grant-client")
