@@ -65,6 +65,10 @@ func warnExtraOIDC(ctx context.Context, extra property.Value, name string, enabl
 		p.GetLogger(ctx).Warning(name + ".allowedGroups has no effect without insecureEnableGroups: true: " +
 			"Dex then reads no groups, ignores allowedGroups and lets every user log in")
 	}
+	if knownNonEmptyList(extraValues(extra, "hostedDomains")) {
+		p.GetLogger(ctx).Warning(name + ".hostedDomains: Dex v2.45 and v2.46 refuse to open an OIDC connector that sets " +
+			"hostedDomains, so every login through this connector fails. Remove it; for Google accounts use GoogleConnector.hostedDomains")
+	}
 }
 
 // extraValues returns the values extra gives key under any spelling, since Dex

@@ -14,8 +14,9 @@ import (
 // Connector.oidcConfig.extra, AzureOidcConnector.extraOidc and
 // CognitoOidcConnector.extraOidc are merged into a Dex "oidc" config as given.
 // Dex v2.45 and v2.46 read allowedGroups only with insecureEnableGroups: true
-// and otherwise let every user in. Preview warns about it; nothing sent to Dex
-// changes, and the warning names keys, never values.
+// and otherwise let every user in, and they refuse to open an OIDC connector
+// with hostedDomains. Preview warns about both; nothing sent to Dex changes,
+// and the warnings name keys, never values.
 // =============================================================================
 
 var oidcExtraTokens = []string{
@@ -118,6 +119,46 @@ func TestOIDCExtraAllowedGroups_warnsAtPreview(t *testing.T) {
 					for _, want := range []string{
 						oidcExtraName(token) + ".allowedGroups has no effect without insecureEnableGroups: true",
 						"lets every user log in",
+					} {
+						if !strings.Contains(m, want) {
+							t.Errorf("warning %q does not say %q", m, want)
+						}
+					}
+					if strings.Contains(m, canary) {
+						t.Errorf("warning reveals a value: %q", m)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestOIDCExtraHostedDomains_warnsAtPreview(t *testing.T) {
+	unknown := property.New(property.Computed)
+	domains := strs(canary + ".example.com")
+	for _, token := range oidcExtraTokens {
+		for _, tc := range []oidcExtraCase{
+			{"set", obj(map[string]property.Value{"hostedDomains": domains}), nil, true},
+			{"spelling HostedDomains", obj(map[string]property.Value{"HostedDomains": domains}), nil, true},
+			{"spelling hosteddomains", obj(map[string]property.Value{"hosteddomains": domains}), nil, true},
+			{"secret map", obj(map[string]property.Value{"hostedDomains": domains}).WithSecret(true), nil, true},
+			{"empty list", obj(map[string]property.Value{"hostedDomains": property.New([]property.Value{})}), nil, false},
+			{"unknown value", obj(map[string]property.Value{"hostedDomains": unknown}), nil, false},
+			{"unknown map", unknown, nil, false},
+			{"no key", obj(map[string]property.Value{"getUserInfo": property.New(true)}), nil, false},
+		} {
+			t.Run(token+"/"+tc.name, func(t *testing.T) {
+				got := warningsAbout(checkWarnings(t, token, oidcExtraInputs(token, tc.extra, tc.typed)), "hostedDomains")
+				if (len(got) > 0) != tc.warn {
+					t.Fatalf("hostedDomains warnings = %q, want warning %v", got, tc.warn)
+				}
+				if tc.warn && len(got) != 1 {
+					t.Fatalf("want one hostedDomains warning, got %q", got)
+				}
+				for _, m := range got {
+					for _, want := range []string{
+						oidcExtraName(token) + ".hostedDomains: Dex v2.45 and v2.46 refuse to open an OIDC connector",
+						"every login through this connector fails", "GoogleConnector.hostedDomains",
 					} {
 						if !strings.Contains(m, want) {
 							t.Errorf("warning %q does not say %q", m, want)
