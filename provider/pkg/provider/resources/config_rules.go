@@ -1,6 +1,7 @@
 package resources
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,6 +53,59 @@ func checkExtensionKeys(extra property.Value, name string, typed map[string]stri
 		"%s sets %s, which typed inputs already set. Dex reads config keys case-insensitively, so the %s "+
 			"value would replace the typed one; remove these keys from %s and use the typed inputs",
 		name, strings.Join(collisions, ", "), name, name)}}
+}
+
+// warnExtraOIDC warns about settings in extra, a free-form map merged into a
+// Dex "oidc" config and named name in messages, that Dex accepts but
+// mishandles. enableGroups is the typed insecureEnableGroups input, if the
+// resource has one. It names keys only, never values; unknown values are not
+// judged. Nothing it warns about is removed from what is sent to Dex.
+func warnExtraOIDC(ctx context.Context, extra property.Value, name string, enableGroups property.Value) {
+	if knownNonEmptyList(extraValues(extra, "allowedGroups")) && extraFlag(extra, "insecureEnableGroups", enableGroups) == flagOff {
+		p.GetLogger(ctx).Warning(name + ".allowedGroups has no effect without insecureEnableGroups: true: " +
+			"Dex then reads no groups, ignores allowedGroups and lets every user log in")
+	}
+}
+
+// extraValues returns the values extra gives key under any spelling, since Dex
+// matches config keys case-insensitively.
+func extraValues(extra property.Value, key string) []property.Value {
+	if !extra.IsMap() {
+		return nil
+	}
+	var values []property.Value
+	for k, v := range extra.AsMap().All() {
+		if strings.EqualFold(k, key) {
+			values = append(values, v)
+		}
+	}
+	return values
+}
+
+func knownNonEmptyList(values []property.Value) bool {
+	for _, v := range values {
+		if v.IsArray() && v.AsArray().Len() > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// extraFlag reports a boolean Dex setting given by a typed input or by extra
+// under any spelling of key.
+func extraFlag(extra property.Value, key string, typed property.Value) flag {
+	if extra.IsComputed() {
+		return flagUnknown
+	}
+	for _, v := range append([]property.Value{typed}, extraValues(extra, key)...) {
+		switch {
+		case v.IsComputed():
+			return flagUnknown
+		case v.IsBool() && v.AsBool():
+			return flagOn
+		}
+	}
+	return flagOff
 }
 
 // checkConnectorInputMode enforces the generic Connector's input rule at

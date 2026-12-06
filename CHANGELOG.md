@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Preview warns when `allowedGroups` is set without `insecureEnableGroups: true` through
+  `Connector.oidcConfig.extra`, `AzureOidcConnector.extraOidc` or `CognitoOidcConnector.extraOidc`.
+  Dex then reads no groups, ignores `allowedGroups` and lets every user log in. The warning names
+  keys only; nothing sent to Dex changes.
+
 ## [0.16.0] - 2026-12-02
 
 ### Breaking
