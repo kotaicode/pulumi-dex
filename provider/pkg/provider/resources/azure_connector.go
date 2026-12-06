@@ -81,6 +81,7 @@ func (c *AzureOidcConnector) Check(ctx context.Context, req infer.CheckRequest) 
 	}
 	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 	failures = append(failures, checkExtensionKeys(req.NewInputs.Get("extraOidc"), "extraOidc", azureOIDCTypedKeys)...)
+	warnExtraOIDC(ctx, req.NewInputs.Get("extraOidc"), "extraOidc", property.Value{})
 
 	// Validate tenantId format (UUID)
 	if args.TenantId != "" {

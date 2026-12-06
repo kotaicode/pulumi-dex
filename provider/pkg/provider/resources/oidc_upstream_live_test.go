@@ -444,6 +444,30 @@ func TestUpstream_AllowedGroups(t *testing.T) {
 	}
 }
 
+// allowedGroups set through extra without insecureEnableGroups has no effect:
+// Dex reads no groups and lets a user outside the list in, and preview warns.
+// With insecureEnableGroups: true, also in extra, the same list refuses that
+// user.
+func TestUpstream_AllowedGroupsInExtra(t *testing.T) {
+	env := upstreamEnvFrom(t)
+	outsider := env.plain.user(t, "mallory", "ops")
+	rec := recordWarnings(t)
+	ignored := env.oidcConnector(t, env.plain, map[string]property.Value{
+		"extra": obj(map[string]property.Value{"allowedGroups": strs("devs")}),
+	})
+	if got := warningsAbout(rec.all(), "allowedGroups"); len(got) != 1 {
+		t.Errorf("allowedGroups warnings = %q, want one", got)
+	}
+	if groups := groupsClaim(env.loginClaims(t, ignored, outsider)); len(groups) != 0 {
+		t.Errorf("groups without insecureEnableGroups = %v, want none", groups)
+	}
+
+	enforced := env.oidcConnector(t, env.plain, map[string]property.Value{
+		"extra": obj(map[string]property.Value{"allowedGroups": strs("devs"), "insecureEnableGroups": property.New(true)}),
+	})
+	env.loginFails(t, enforced, outsider, "/callback")
+}
+
 // claimModifications: a filter, a prefix and suffix on group names, and
 // groups built from claims, in the order the program lists them.
 func TestUpstream_ClaimModifications(t *testing.T) {

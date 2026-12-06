@@ -10,6 +10,7 @@ import (
 	api "github.com/dexidp/dex/api/v2"
 	p "github.com/pulumi/pulumi-go-provider"
 	"github.com/pulumi/pulumi-go-provider/infer"
+	"github.com/pulumi/pulumi/sdk/v3/go/property"
 )
 
 // ============================================================================
@@ -79,6 +80,7 @@ func (c *CognitoOidcConnector) Check(ctx context.Context, req infer.CheckRequest
 	}
 	failures = append(failures, grantTypeFailures(req.OldInputs, req.NewInputs)...)
 	failures = append(failures, checkExtensionKeys(req.NewInputs.Get("extraOidc"), "extraOidc", cognitoOIDCTypedKeys)...)
+	warnExtraOIDC(ctx, req.NewInputs.Get("extraOidc"), "extraOidc", property.Value{})
 
 	// Validate region format (basic check)
 	if args.Region != "" {

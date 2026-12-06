@@ -234,8 +234,9 @@ const insecureIssuerDeprecation = "Dex has no such setting; it never had an effe
 // Check enforces the input rules at preview: exactly one of oidcConfig and
 // rawConfig, no oidcConfig.extra key that a typed oidcConfig field sets, and
 // oidcConfig values Dex would only reject, or ignore, at login. It warns when
-// oidcConfig sets the deprecated insecureIssuer, and when it sets a userinfo
-// endpoint that Dex does not call.
+// oidcConfig sets the deprecated insecureIssuer, when it sets a userinfo
+// endpoint that Dex does not call, and when oidcConfig.extra carries settings
+// that Dex mishandles.
 func (c *Connector) Check(ctx context.Context, req infer.CheckRequest) (infer.CheckResponse[ConnectorArgs], error) {
 	args, failures, err := infer.DefaultCheck[ConnectorArgs](ctx, req.NewInputs)
 	if err != nil {
@@ -257,6 +258,7 @@ func (c *Connector) Check(ctx context.Context, req infer.CheckRequest) (infer.Ch
 			p.GetLogger(ctx).Warning("oidcConfig.providerDiscoveryOverrides.userInfoUrl has no effect without " +
 				"oidcConfig.getUserInfo: true: Dex calls the userinfo endpoint only then")
 		}
+		warnExtraOIDC(ctx, cfg.Get("extra"), "oidcConfig.extra", cfg.Get("insecureEnableGroups"))
 	}
 	return infer.CheckResponse[ConnectorArgs]{Inputs: args, Failures: failures}, nil
 }
@@ -341,25 +343,7 @@ const (
 // oidcFlag reports a boolean oidcConfig setting, set by its typed input or
 // through extra, under any spelling of its Dex key, as Dex reads it.
 func oidcFlag(cfg property.Map, input string) flag {
-	values := []property.Value{cfg.Get(input)}
-	if extra := cfg.Get("extra"); extra.IsComputed() {
-		return flagUnknown
-	} else if extra.IsMap() {
-		for k, v := range extra.AsMap().All() {
-			if strings.EqualFold(k, input) {
-				values = append(values, v)
-			}
-		}
-	}
-	for _, v := range values {
-		switch {
-		case v.IsComputed():
-			return flagUnknown
-		case v.IsBool() && v.AsBool():
-			return flagOn
-		}
-	}
-	return flagOff
+	return extraFlag(cfg.Get("extra"), input, cfg.Get(input))
 }
 
 // controller is the shared lifecycle with the generic Connector's
