@@ -468,6 +468,24 @@ func TestUpstream_AllowedGroupsInExtra(t *testing.T) {
 	env.loginFails(t, enforced, outsider, "/callback")
 }
 
+// hostedDomains set through extra makes Dex refuse to open the connector, so
+// the login fails before the upstream is asked, and preview warns. The same
+// connector without the key logs in.
+func TestUpstream_HostedDomainsInExtra(t *testing.T) {
+	env := upstreamEnvFrom(t)
+	email := env.plain.user(t, "nina")
+	rec := recordWarnings(t)
+	refused := env.oidcConnector(t, env.plain, map[string]property.Value{
+		"extra": obj(map[string]property.Value{"hostedDomains": strs("example.com")}),
+	})
+	if got := warningsAbout(rec.all(), "hostedDomains"); len(got) != 1 {
+		t.Errorf("hostedDomains warnings = %q, want one", got)
+	}
+	env.loginFails(t, refused, email, "/auth/"+refused)
+
+	env.loginClaims(t, env.oidcConnector(t, env.plain, nil), email)
+}
+
 // claimModifications: a filter, a prefix and suffix on group names, and
 // groups built from claims, in the order the program lists them.
 func TestUpstream_ClaimModifications(t *testing.T) {

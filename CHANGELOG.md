@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Connector.oidcConfig.extra`, `AzureOidcConnector.extraOidc` or `CognitoOidcConnector.extraOidc`.
   Dex then reads no groups, ignores `allowedGroups` and lets every user log in. The warning names
   keys only; nothing sent to Dex changes.
+- Preview warns when `hostedDomains` is set through `Connector.oidcConfig.extra`,
+  `AzureOidcConnector.extraOidc` or `CognitoOidcConnector.extraOidc`. Dex v2.45 and v2.46 refuse to
+  open an OIDC connector with it, so every login through the connector fails; for Google accounts,
+  use `GoogleConnector.hostedDomains`. The warning names keys only; nothing sent to Dex changes.
 
 ## [0.16.0] - 2026-12-02
 
