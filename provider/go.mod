@@ -8,7 +8,7 @@ require (
 	github.com/blang/semver v3.5.1+incompatible
 	github.com/dexidp/dex/api/v2 v2.4.1-0.20261021142137-75eb19238e10
 	github.com/pulumi/pulumi-go-provider v1.8.1
-	github.com/pulumi/pulumi/sdk/v3 v3.278.0
+	github.com/pulumi/pulumi/sdk/v3 v3.279.0
 	golang.org/x/crypto v0.59.0
 	google.golang.org/grpc v1.85.0
 )
@@ -83,7 +83,7 @@ require (
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/pkg/term v1.1.0 // indirect
 	github.com/pulumi/appdash v0.0.0-20231130102222-75f619a67231 // indirect
-	github.com/pulumi/pulumi-cloud-sdk/go v1.20261124.0 // indirect
+	github.com/pulumi/pulumi-cloud-sdk/go v1.20261125.0 // indirect
 	github.com/pulumi/pulumi/pkg/v3 v3.278.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
