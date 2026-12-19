@@ -2,7 +2,7 @@ module github.com/kotaicode/pulumi-dex/sdk
 
 go 1.26.6
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/blang/semver v3.5.1+incompatible
