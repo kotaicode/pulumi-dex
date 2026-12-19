@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-19
+
+### Security
+- **Release binaries are built with Go 1.26.12 instead of 1.26.11.** It fixes GO-2026-7049,
+  GO-2026-7051 and GO-2026-7052 in `net/http`, which `govulncheck` reports as reachable from the
+  provider's code. GO-2026-7052 also affects `golang.org/x/net` before 0.64.0; the provider and the
+  Go SDK now require 0.65.0. The minimum Go version for Go SDK users stays 1.26.6.
+
+### Changed
+- Dependency updates: Pulumi Go SDK 3.281.0, gRPC 1.86.0 and `golang.org/x/crypto` 0.62.0.
+
 ## [0.16.1] - 2026-12-07
 
 ### Added
