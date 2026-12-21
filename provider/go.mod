@@ -8,7 +8,7 @@ require (
 	github.com/blang/semver v3.5.1+incompatible
 	github.com/dexidp/dex/api/v2 v2.4.1-0.20261021142137-75eb19238e10
 	github.com/pulumi/pulumi-go-provider v1.8.1
-	github.com/pulumi/pulumi/sdk/v3 v3.281.0
+	github.com/pulumi/pulumi/sdk/v3 v3.282.0
 	golang.org/x/crypto v0.62.0
 	google.golang.org/grpc v1.86.0
 )
